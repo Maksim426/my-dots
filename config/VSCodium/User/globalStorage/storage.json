@@ -1,50 +1,59 @@
 {
     "telemetry.sqmId": "",
     "telemetry.machineId": "d3cf5694d79fffbf952ebaa3a37cf5ad3f42ae17b0c532e2b3a573117dab0a3a",
-    "telemetry.devDeviceId": "304750ca-6934-42d4-92f0-7ef2a882eb49",
+    "telemetry.devDeviceId": "a901e24d-185b-4a38-98e5-054b33b5c324",
     "backupWorkspaces": {
         "workspaces": [],
         "folders": [],
         "emptyWindows": [
             {
-                "backupFolder": "1790406275193"
+                "backupFolder": "1796550703692"
             }
         ]
     },
     "windowControlHeight": 35,
     "profileAssociations": {
-        "workspaces": {},
+        "workspaces": {
+            "file:///home/maksim/.var/app/net.millida.launcher/data/net.millida.launcher/minecraft/profiles/Createiaddony": "__default__profile__",
+            "file:///home/maksim/Downloads": "__default__profile__"
+        },
         "emptyWindows": {
-            "1790353309785": "__default__profile__",
-            "1790355360761": "__default__profile__",
-            "1790403605478": "__default__profile__",
-            "1790406241161": "__default__profile__",
-            "1790406275193": "__default__profile__"
+            "1796550703692": "__default__profile__"
         }
     },
     "theme": "vs-dark",
-    "themeBackground": "#040404",
+    "themeBackground": "#121314",
     "windowSplash": {
         "zoomLevel": 0,
         "baseTheme": "vs-dark",
         "colorInfo": {
-            "foreground": "#e2e2e2",
-            "background": "#040404",
-            "editorBackground": "#040404",
-            "titleBarBackground": "#0c0c0c",
-            "titleBarBorder": "rgba(0, 0, 0, 0)",
-            "activityBarBackground": "#0c0c0c",
-            "activityBarBorder": "rgba(0, 0, 0, 0)",
-            "sideBarBackground": "#090909",
-            "sideBarBorder": "rgba(0, 0, 0, 0)",
-            "panelBackground": "#040404",
-            "editorGroupBorder": "#0f0f0f",
-            "agentsPanelBackground": "#090909",
-            "agentsPanelBorder": "rgba(226, 226, 226, 0.15)",
-            "statusBarBackground": "#0c0c0c",
-            "statusBarBorder": "rgba(0, 0, 0, 0)",
-            "statusBarNoFolderBackground": "#0c0c0c",
-            "windowBorder": "rgba(0, 0, 0, 0)"
+            "foreground": "#bfbfbf",
+            "background": "#121314",
+            "editorBackground": "#121314",
+            "titleBarBackground": "#191a1b",
+            "titleBarInactiveBackground": "#121314",
+            "titleBarBorder": "#2a2b2c",
+            "activityBarBackground": "#191a1b",
+            "activityBarBorder": "#2a2b2c",
+            "modernActivityBarBackground": "#191a1b",
+            "modernActivityBarInactiveBackground": "#191a1b",
+            "modernActivityBarBorder": "#252526",
+            "modernPanelBorder": "#2a2b2c",
+            "modernUIShellBackground": "#191a1b",
+            "modernUIInactiveShellBackground": "#121314",
+            "sideBarBackground": "#191a1b",
+            "sideBarBorder": "#2a2b2c",
+            "panelBackground": "#191a1b",
+            "editorGroupBorder": "rgba(255, 255, 255, 0.09)",
+            "editorBorder": "#2a2b2c",
+            "surfaceBackground": "#191a1b",
+            "surfaceBorder": "#2a2b2c",
+            "agentsPanelBackground": "#191a1b",
+            "agentsPanelBorder": "#2a2b2c",
+            "statusBarBackground": "#191a1b",
+            "statusBarInactiveBackground": "#121314",
+            "statusBarBorder": "#2a2b2c",
+            "statusBarNoFolderBackground": "#191a1b"
         },
         "layoutInfo": {
             "sideBarSide": "left",
@@ -55,20 +64,33 @@
             "auxiliaryBarWidth": 0,
             "statusBarHeight": 22,
             "windowBorder": false,
-            "modernUI": false
+            "modernUI": false,
+            "modernUICompact": false
         }
     },
     "windowsState": {
         "lastActiveWindow": {
-            "backupPath": "/home/maksim/.config/VSCodium/Backups/1790406275193",
+            "backupPath": "/home/maksim/.config/VSCodium/Backups/1796550703692",
             "uiState": {
                 "mode": 0,
-                "x": 16,
+                "x": 10,
                 "y": 10,
-                "width": 457,
+                "width": 915,
                 "height": 580
             }
         },
         "openedWindows": []
+    },
+    "windowSplashWorkspaceOverride": {
+        "layoutInfo": {
+            "sideBarWidth": 227,
+            "auxiliaryBarWidth": 300,
+            "workspaces": {
+                "be9cc46d1a5d04c2981752ef5d58d7ca": {
+                    "sideBarVisible": true,
+                    "auxiliaryBarVisible": false
+                }
+            }
+        }
     }
 }

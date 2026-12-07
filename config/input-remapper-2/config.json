@@ -1,0 +1,7 @@
+{
+    "version": "2.2.1",
+    "autoload": {
+        "PC Game Controller       ": "new preset"
+    },
+    "enable_system_tray": true
+}

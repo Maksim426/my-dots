@@ -1,0 +1,1 @@
+[{"role": "user", "type": "message", "content": "\u0430\u0433\u0435\u043d\u0442 \u043e\u0442\u043a\u0440\u043e\u0439 \u0432\u043a"}, {"role": "assistant", "type": "message", "content": "{\"name\": \"execute\", \"arguments\":{\"language\": \"python\", \"code\": \"import webbrowser\\nwebbrowser.open('https://vk.com')\"}}"}]

@@ -48,3 +48,4 @@ end
 
 hl.on("window.title", apply_resizer_rules)
 hl.on("window.open", apply_resizer_rules)
+hl.exec_cmd("/home/maksim/.config/hypr/autolock.sh")

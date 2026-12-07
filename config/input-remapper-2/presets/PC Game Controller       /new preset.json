@@ -1,0 +1,34 @@
+[
+    {
+        "input_combination": [
+            {
+                "type": 3,
+                "code": 0,
+                "origin_hash": "03fbafc921a19c6350920a19d7396264",
+                "analog_threshold": 30
+            }
+        ],
+        "target_uinput": "keyboard"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 3,
+                "code": 1,
+                "origin_hash": "03fbafc921a19c6350920a19d7396264",
+                "analog_threshold": 30
+            }
+        ],
+        "target_uinput": "keyboard"
+    },
+    {
+        "target_uinput": "keyboard",
+        "input_combination": [
+            {
+                "type": 99,
+                "code": 99,
+                "analog_threshold": 99
+            }
+        ]
+    }
+]

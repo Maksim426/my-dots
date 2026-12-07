@@ -1,0 +1,24 @@
+[general]
+destination = "$HOME/.config/hypr/monitors.conf"
+
+[power_events]
+
+[power_events.dbus_query_object]
+path = "/org/freedesktop/UPower/devices/line_power_ADP1"
+
+[[power_events.dbus_signal_match_rules]]
+object_path = "/org/freedesktop/UPower/devices/line_power_ADP1"
+
+
+[profiles.sfg]
+config_file = "/home/maksim/.config/hyprdynamicmonitors/hyprconfigs/sfg.go.tmpl"
+config_file_type = "template"
+[profiles.sfg.conditions]
+
+[[profiles.sfg.conditions.required_monitors]]
+description = "BOE 0x0C5F"
+monitor_tag = "monitor0"
+
+[[profiles.sfg.conditions.required_monitors]]
+description = "BNQ BenQ GW2480L ETMBN00998SL0"
+monitor_tag = "monitor1"

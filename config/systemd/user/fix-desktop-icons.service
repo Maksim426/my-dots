@@ -1,0 +1,6 @@
+[Unit]
+Description=Fix desktop application icons for Caelestia Shell
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/fix-desktop-icons

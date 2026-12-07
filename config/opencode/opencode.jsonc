@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "coarena": {
+      "npm": "@ai-sdk/openai",
+      "name": "CoArena",
+      "options": {
+        "baseURL": "https://coarena.ai/api/v1",
+        "apiKey": "__REDACTED__"
+      },
+      "models": {
+        "claude-fable-5": { "name": "Claude Fable 5" },
+        "claude-fable-5-1": { "name": "Claude Fable 5.1" },
+        "claude-fable-5-2": { "name": "Claude Fable 5.2" },
+        "claude-haiku-5-5": { "name": "Claude Haiku 5.5" },
+        "claude-opus-5-5": { "name": "Claude Opus 5.5" },
+        "claude-sonnet-5-5": { "name": "Claude Sonnet 5.5" },
+        "deepseek-v4-1-flash-1017": { "name": "DeepSeek V4.1 Flash" },
+        "gemini-3-8-flash": { "name": "Gemini 3.8 Flash" },
+        "gemini-4-argon": { "name": "Gemini 4 Argon" },
+        "gemini-4-carbon": { "name": "Gemini 4 Carbon" },
+        "glm-5-3-flash": { "name": "GLM 5.3 Flash" },
+        "grok-4-7": { "name": "Grok 4.7" },
+        "hy4": { "name": "Tencent Hy4" },
+        "kimi-k3": { "name": "Kimi K3" },
+        "kimi-k3-1-pro": { "name": "Kimi K3.1 Pro" },
+        "mimo-v2-6-pro": { "name": "MiMo V2.6 Pro" },
+        "minimax-m3-1-flash": { "name": "MiniMax M3.1 Flash" },
+        "qwen3-8-2-4t-a95b": { "name": "Qwen 3.8 Max" }
+      }
+    },
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (Local)",
+      "options": {
+        "baseURL": "http://127.0.0.1:11434/v1",
+        "apiKey": "__REDACTED__"
+      },
+      "models": {
+        "qwen2.5-coder:3b": { 
+          "name": "Qwen 2.5 Coder 3B (Local)",
+          "system": "You are a concise, direct programming assistant. Never write generic pleasantries like 'Hello, how can I help you?'. Answer straight to the point, provide clean code blocks, and speak Russian."
+        }
+      }
+    }
+  }
+}

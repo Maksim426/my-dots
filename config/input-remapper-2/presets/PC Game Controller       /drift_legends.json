@@ -1,0 +1,29 @@
+{
+  "name": "drift_legends",
+  "mapping": [
+    {
+      "input_combine": "",
+      "input_hash": "abs_x-min",
+      "mapping_type": "key",
+      "target": "a"
+    },
+    {
+      "input_combine": "",
+      "input_hash": "abs_x-max",
+      "mapping_type": "key",
+      "target": "d"
+    },
+    {
+      "input_combine": "",
+      "input_hash": "abs_y-min",
+      "mapping_type": "key",
+      "target": "w"
+    },
+    {
+      "input_combine": "",
+      "input_hash": "abs_y-max",
+      "mapping_type": "key",
+      "target": "s"
+    }
+  ]
+}

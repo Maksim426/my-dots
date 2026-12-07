@@ -1,0 +1,18 @@
+<application>
+  <component name="TimeBetweenTyping">
+    <dailyDataMap>
+      <entry key="2026-11-13">
+        <DailyData>
+          <option name="count" value="2" />
+          <option name="totalTime" value="618" />
+        </DailyData>
+      </entry>
+      <entry key="2026-11-14">
+        <DailyData>
+          <option name="count" value="4" />
+          <option name="totalTime" value="557" />
+        </DailyData>
+      </entry>
+    </dailyDataMap>
+  </component>
+</application>

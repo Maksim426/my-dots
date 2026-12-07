@@ -1,10 +1,106 @@
+# --- caches / runtime junk ---
+**/Cache/
+**/Cache_Data/
+**/CachedData/
+**/CachedExtensionVSIXs/
+**/CachedProfilesData/
+**/Code Cache/
+**/GPUCache/
+**/GPUPersistentCache/
+**/GrShaderCache/
+**/ShaderCache/
+**/DawnCache/
+**/DawnGraphiteCache/
+**/DawnWebGPUCache/
+**/Service Worker/
+**/CacheStorage/
+**/ScriptCache/
+**/blob_storage/
+**/compile-cache/
+**/component_crx_cache/
+**/extensions_crx_cache/
+**/Crashpad/
+**/Crash Reports/
+**/logs/
+**/log/
+*.log
+*.log.*
+*.tmp
+*.temp
+*.lock
+**/node_modules/
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+**/venv/
+
+# --- browser profiles (huge, sensitive) ---
 config/google-chrome/
-config/chromium/
 config/mozilla/
+config/chromium/
 config/BraveSoftware/
 config/opera/
+config/microsoft-edge/
 config/edge/
-config/kde*
-config/plasma*
-*.log
+
+# --- electron app profiles: session/cookie data ---
+**/Cookies
+**/Cookies-journal
+**/Cookies-wal
+**/History
+**/History-journal
+**/History-wal
+**/Web Data
+**/Web Data-journal
+**/Web Data-wal
+**/Login Data
+**/Login Data-journal
+**/Login Data-wal
+**/Local Storage/
+**/Session Storage/
+**/IndexedDB/
+**/Safe Browsing*
+**/databases/
+**/DIPS
+**/DIPS-wal
+**/Network/
+**/Sessions/
+**/Trust Tokens
+**/Trust Tokens-journal
+**/Extension State/
+**/Extension Rules/
+**/Extension Scripts/
+**/Local State
+**/drafts.sqlite*
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.vscdb
+**/*.vscdb.backup
+**/Partitions/
+**/Shared Dictionary/
+**/TransportSecurity
+**/*Persistent State
+**/WebStorage/
+**/workspaceStorage/
+
+# --- secrets (never commit) ---
+config/rclone/
+config/gemini-cli.env
+config/ai-assistant/
+config/gh/hosts.yml
+config/shell_gpt/.sgptrc
+config/**/key.env
+config/mods/mods.yml
+config/kdeconnect/privateKey.pem
+config/antigravity/credential-user-scope
+config/antigravity/plugin-secrets.json
+config/go/telemetry/local/upload.token
+.claude.json
+*.pem
+*.key
+
+# --- misc ---
 .DS_Store
+
+# --- app caches (lowercase) ---
+**/cache/

@@ -1,0 +1,11 @@
+[Unit]
+Description=v2ray Subscription Local Web Server
+After=network.target
+
+[Service]
+WorkingDirectory=/home/maksim/v2ray-merge
+ExecStart=/usr/bin/python -m http.server 8080
+Restart=always
+
+[Install]
+WantedBy=default.target

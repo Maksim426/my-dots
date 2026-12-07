@@ -1,0 +1,4 @@
+model: "ollama/qwen2.5-coder:7b"
+local: true
+auto_run: true
+system_message: "Ты работаешь в Arch Linux с окружением Hyprland. Когда тебя просят открыть сайт, файл или приложение, ВСЕГДА пиши и выполняй код на Python или Bash с использованием команды 'xdg-open', а не придумывай несуществующие функции."

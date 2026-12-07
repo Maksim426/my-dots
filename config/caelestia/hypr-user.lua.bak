@@ -1,0 +1,13 @@
+hl.config({
+    input = {
+        kb_layout = "us,ru",
+        kb_options = "grp:alt_shift_toggle",
+    },
+})
+
+hl.bind("SUPER + H", hl.dsp.exec_cmd("happ"))
+hl.bind("SUPER + G", hl.dsp.exec_cmd("flatpak run com.nvidia.geforcenow"))
+hl.bind("SUPER + B", hl.dsp.exec_cmd("google-chrome-stable"))
+
+hl.env("QS_ICON_THEME", "Papirus-Dark")
+hl.env("QT_QPA_PLATFORMTHEME", "gtk3")

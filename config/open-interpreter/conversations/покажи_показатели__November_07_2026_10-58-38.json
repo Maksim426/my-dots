@@ -1,0 +1,1 @@
+[{"role": "user", "type": "message", "content": "\u043f\u043e\u043a\u0430\u0436\u0438 \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u0438 \u043e\u043f\u0435\u0440\u0430\u0442\u0438\u0432\u043a\u0438"}, {"role": "assistant", "type": "message", "content": "{\"name\": \"execute\", \"arguments\":{\"language\": \"shell\", \"code\": \"free -h\"}}"}]

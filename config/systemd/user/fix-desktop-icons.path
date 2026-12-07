@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch application directories for new .desktop files
+
+[Path]
+PathChanged=/usr/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+Unit=fix-desktop-icons.service
+
+[Install]
+WantedBy=default.target

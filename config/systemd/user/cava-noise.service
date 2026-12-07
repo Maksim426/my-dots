@@ -1,0 +1,11 @@
+[Unit]
+Description=CAVA Smart Background Noise
+After=pipewire.service sound.target
+
+[Service]
+ExecStart=%h/.local/bin/cava-smart-noise.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

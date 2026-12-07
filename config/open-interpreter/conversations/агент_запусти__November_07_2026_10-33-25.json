@@ -1,0 +1,1 @@
+[{"role": "user", "type": "message", "content": "\u0430\u0433\u0435\u043d\u0442 \u0437\u0430\u043f\u0443\u0441\u0442\u0438 \u0432\u043a"}, {"role": "assistant", "type": "message", "content": "{\"name\": \"execute\", \"arguments\":{\"language\": \"shell\", \"code\": \"open 'https://vk.com'\"}}"}]

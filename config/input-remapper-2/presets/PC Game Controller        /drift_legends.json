@@ -1,0 +1,21 @@
+{
+    "name": "drift_legends",
+    "mapping": {
+        "abs_x": [
+            "{'key': 'a', 'direction': 'left'}\n# Broken mapping:\n# No target can handle all specified keycodes",
+            "keyboard"
+        ],
+        "abs_x_right": [
+            "{'key': 'd', 'direction': 'right'}\n# Broken mapping:\n# No target can handle all specified keycodes",
+            "keyboard"
+        ],
+        "abs_y": [
+            "{'key': 'w', 'direction': 'up'}\n# Broken mapping:\n# No target can handle all specified keycodes",
+            "keyboard"
+        ],
+        "abs_y_down": [
+            "{'key': 's', 'direction': 'down'}\n# Broken mapping:\n# No target can handle all specified keycodes",
+            "keyboard"
+        ]
+    }
+}

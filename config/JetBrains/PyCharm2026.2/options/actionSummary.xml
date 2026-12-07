@@ -1,0 +1,76 @@
+<application>
+  <component name="ActionsLocalSummary">
+    <e n="Debug">
+      <i c="4" l="1794669681108" />
+    </e>
+    <e n="EditorBackSpace">
+      <i c="6" l="1794595323089" />
+    </e>
+    <e n="EditorCopy">
+      <i c="2" l="1794669652146" />
+    </e>
+    <e n="MoreRunToolbarActions">
+      <i c="1" l="1794594977509" />
+    </e>
+    <e n="NewDirectoryProject">
+      <i c="1" l="1794593665624" />
+    </e>
+    <e n="NonModalWelcomeScreen.LeftTabActions.New.Action">
+      <i c="1" l="1794593663927" />
+    </e>
+    <e n="Rerun">
+      <i c="1" l="1794652375687" />
+    </e>
+    <e n="Run">
+      <i c="41" l="1794674599078" />
+    </e>
+    <e n="SaveAll">
+      <i c="1" l="1794595476202" />
+    </e>
+    <e n="SettingsEntryPoint">
+      <i c="1" l="1794594978592" />
+    </e>
+    <e n="ShowPlugins">
+      <i c="1" l="1794594983231" />
+    </e>
+    <e n="Stop">
+      <i c="2" l="1794669857408" />
+    </e>
+    <e n="Terminal.AiAgents.AgentSelector">
+      <i c="1" l="1794595129517" />
+    </e>
+    <e n="Terminal.AiAgents.ChevronSelector">
+      <i c="1" l="1794595137874" />
+    </e>
+    <e n="Terminal.AiAgents.LaunchSelectedAgent">
+      <i c="3" l="1794595137456" />
+    </e>
+    <e n="Terminal.CopySelectedText">
+      <i c="1" l="1794594965119" />
+    </e>
+    <e n="Terminal.NewTab">
+      <i c="1" l="1794595127806" />
+    </e>
+    <e n="Terminal.Paste">
+      <i c="12" l="1794595394522" />
+    </e>
+    <e n="com.intellij.openapi.editor.impl.EditorMarkupModelImpl$TrafficLightAction">
+      <i c="1" l="1794665225280" />
+    </e>
+    <e n="com.intellij.openapi.project.DumbAwareAction$SimpleDumbAwareAction">
+      <i c="1" l="1794669859599" />
+    </e>
+    <e n="com.intellij.openapi.wm.impl.SquareAnActionButton">
+      <i c="5" l="1794652370320" />
+    </e>
+    <e n="com.intellij.openapi.wm.impl.customFrameDecorations.header.toolbar.MainMenuButton$ShowMenuAction">
+      <i c="1" l="1794595473987" />
+    </e>
+    <e n="com.intellij.terminal.frontend.action.SendShortcutToTerminalAction">
+      <i c="11" l="1794595397257" />
+    </e>
+    <e n="com.intellij.terminal.frontend.action.TerminalAgentSelectAndLaunchAction">
+      <i c="2" l="1794595139305" />
+    </e>
+  </component>
+</application>

@@ -1,0 +1,1 @@
+[{"role": "user", "type": "message", "content": "\u0430\u0433\u0435\u043d\u0442 \u043f\u0440\u0438\u0432\u0435\u0442"}, {"role": "assistant", "type": "message", "content": "{\"name\": \"execute\", \"arguments\":{\"language\": \"shell\", \"code\": \"echo '\u041f\u0440\u0438\u0432\u0435\u0442! \u042f \u0433\u043e\u0442\u043e\u0432 \u043f\u043e\u043c\u043e\u0447\u044c.'\"}}"}]

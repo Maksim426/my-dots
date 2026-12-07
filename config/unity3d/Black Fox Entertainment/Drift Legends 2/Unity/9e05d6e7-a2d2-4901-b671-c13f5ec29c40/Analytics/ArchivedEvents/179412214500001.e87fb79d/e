@@ -1,0 +1,3 @@
+(s)|{"appid":"9e05d6e7-a2d2-4901-b671-c13f5ec29c40","userid":"c50a18e1e339ffab5a63268a221bb1de","sessionid":3881088837953213905,"platform":"LinuxPlayer","platformid":13,"sdk_ver":"u2022.3.62f3","runMode":"human-hub","sdk_rev":"96770f904ca7","session_count":8,"localprojectid":"ecc1fbb5b9f897d49afa030e4579ce0d","build_guid":"f3665557224d4cc9b98492a4618073e9","deviceid":"36bbf25327a04e7f992c94d71f610dc8","identity_token":"c50a18e1e339ffab5a63268a221bb1de"}
+(g)|2
+(1){"type":"perf.startupTime.v1","msg":{"ts":1794122145697,"t_since_start":622220,"gfx_before_init":310191,"gfx_initialized":312930,"gfx_done":528347,"first_scene":539218,"scene_init":562917,"scene_done":622214}}

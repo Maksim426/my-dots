@@ -1,0 +1,7 @@
+[Unit]
+Description=v2ray Subscription Auto Merger & Cleaner
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/maksim/v2ray-merge
+ExecStart=/home/maksim/v2ray-merge/venv/bin/python /home/maksim/v2ray-merge/merge_subscriptions.py

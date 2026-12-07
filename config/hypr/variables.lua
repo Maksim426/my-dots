@@ -9,7 +9,6 @@ return {
     terminal                   = "foot",
     browser                    = "firefox",
     editor                     = "codium",
-    fileExplorer               = "thunar",
     audioSettings              = "pwvucontrol",
 
     -- Touchpad
@@ -112,7 +111,7 @@ return {
 
     -- Apps
     kbTerminal                 = "SUPER + T",
-    kbBrowser                  = "SUPER + W",
+    kbBrowser                  = "SUPER + B",
     kbEditor                   = "SUPER + C",
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",

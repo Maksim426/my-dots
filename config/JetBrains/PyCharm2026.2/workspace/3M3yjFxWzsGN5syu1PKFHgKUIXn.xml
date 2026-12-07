@@ -1,0 +1,740 @@
+<project version="4">
+  <component name="BookmarksManager">
+    <option name="groups">
+      <GroupState>
+        <option name="name" value="PythonProject" />
+      </GroupState>
+    </option>
+  </component>
+  <component name="FileEditorManager">
+    <leaf ideFingerprint="3htzwlatt8cge" SIDE_TABS_SIZE_LIMIT_KEY="-1">
+      <file>
+        <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/main.py" file-id="7937" managing-fs="1793870607162">
+          <provider editor-type-id="text-editor" selected="true">
+            <state>
+              <folding>
+                <element signature="e#0#11#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+        <tab><![CDATA[{"tabTitle":"remix-remix-remix-isaac's-descent_-basement-roguelike (3)/…/main.py","foregroundColor":-3025959,"textAttributes":{"name":"a"},"icon":[10,57,99,111,109,46,105,110,116,101,108,108,105,106,46,117,105,46,105,99,111,110,115,46,82,97,115,116,101,114,105,122,101,100,73,109,97,103,101,68,97,116,97,76,111,97,100,101,114,68,101,115,99,114,105,112,116,111,114,18,-105,1,10,48,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,112,121,116,104,111,110,70,105,108,101,46,115,118,103,18,50,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,101,120,112,117,105,47,112,121,116,104,111,110,46,115,118,103,26,10,80,121,116,104,111,110,67,111,114,101,34,22,105,110,116,101,108,108,105,106,46,112,121,116,104,111,110,46,112,97,114,115,101,114,40,-53,-109,-42,-7,-8,-1,-1,-1,-1,1,48,0]}]]></tab>
+      </file>
+      <file>
+        <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/main.py" file-id="7958" managing-fs="1793870607162">
+          <provider editor-type-id="text-editor" selected="true">
+            <state>
+              <folding>
+                <element signature="e#0#11#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+        <tab><![CDATA[{"tabTitle":"remix-remix-remix-isaac's-descent_-basement-roguelike (4)/…/main.py","foregroundColor":-3025959,"textAttributes":{"name":"a"},"icon":[10,57,99,111,109,46,105,110,116,101,108,108,105,106,46,117,105,46,105,99,111,110,115,46,82,97,115,116,101,114,105,122,101,100,73,109,97,103,101,68,97,116,97,76,111,97,100,101,114,68,101,115,99,114,105,112,116,111,114,18,-105,1,10,48,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,112,121,116,104,111,110,70,105,108,101,46,115,118,103,18,50,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,101,120,112,117,105,47,112,121,116,104,111,110,46,115,118,103,26,10,80,121,116,104,111,110,67,111,114,101,34,22,105,110,116,101,108,108,105,106,46,112,121,116,104,111,110,46,112,97,114,115,101,114,40,-53,-109,-42,-7,-8,-1,-1,-1,-1,1,48,0]}]]></tab>
+      </file>
+      <file current-in-tab="true">
+        <entry file="file://$USER_HOME$/Downloads/Gloomy-Dungeons-main/Сумрачные Подземелья/main.py" file-id="7964" managing-fs="1793870607162">
+          <provider editor-type-id="text-editor" selected="true">
+            <state>
+              <folding>
+                <element signature="e#0#11#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+        <tab><![CDATA[{"tabTitle":"Gloomy-Dungeons-main/…/main.py","foregroundColor":-3025959,"textAttributes":{"name":"a"},"icon":[10,57,99,111,109,46,105,110,116,101,108,108,105,106,46,117,105,46,105,99,111,110,115,46,82,97,115,116,101,114,105,122,101,100,73,109,97,103,101,68,97,116,97,76,111,97,100,101,114,68,101,115,99,114,105,112,116,111,114,18,-105,1,10,48,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,112,121,116,104,111,110,70,105,108,101,46,115,118,103,18,50,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,101,120,112,117,105,47,112,121,116,104,111,110,46,115,118,103,26,10,80,121,116,104,111,110,67,111,114,101,34,22,105,110,116,101,108,108,105,106,46,112,121,116,104,111,110,46,112,97,114,115,101,114,40,-53,-109,-42,-7,-8,-1,-1,-1,-1,1,48,0]}]]></tab>
+      </file>
+      <file>
+        <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/lighting.py" file-id="7928" managing-fs="1793870607162">
+          <provider editor-type-id="text-editor" selected="true">
+            <state relative-caret-position="44">
+              <caret line="2" selection-start-line="2" selection-end-line="2" />
+            </state>
+          </provider>
+        </entry>
+        <tab><![CDATA[{"tabTitle":"lighting.py","foregroundColor":-3025959,"textAttributes":{"name":"a"},"icon":[10,57,99,111,109,46,105,110,116,101,108,108,105,106,46,117,105,46,105,99,111,110,115,46,82,97,115,116,101,114,105,122,101,100,73,109,97,103,101,68,97,116,97,76,111,97,100,101,114,68,101,115,99,114,105,112,116,111,114,18,-105,1,10,48,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,112,121,116,104,111,110,70,105,108,101,46,115,118,103,18,50,105,99,111,110,115,47,99,111,109,47,106,101,116,98,114,97,105,110,115,47,112,121,116,104,111,110,47,112,97,114,115,101,114,47,101,120,112,117,105,47,112,121,116,104,111,110,46,115,118,103,26,10,80,121,116,104,111,110,67,111,114,101,34,22,105,110,116,101,108,108,105,106,46,112,121,116,104,111,110,46,112,97,114,115,101,114,40,-53,-109,-42,-7,-8,-1,-1,-1,-1,1,48,0]}]]></tab>
+      </file>
+    </leaf>
+  </component>
+  <component name="FileTypeUsageLocalSummary"><![CDATA[{
+  "data": {
+    "Python": {
+      "usageCount": 23,
+      "lastUsed": 1794677708983
+    },
+    "JSON": {
+      "usageCount": 1,
+      "lastUsed": 1794649452378
+    }
+  }
+}]]></component>
+  <component name="IdeDocumentHistory">{
+  &quot;changedPaths&quot;: [
+    &quot;/home/maksim/PycharmProjects/PythonProject/isaac's-descent_-basement-roguelike/main.py&quot;,
+    &quot;/home/maksim/PycharmProjects/PythonProject/isaac's-descent_-basement-roguelike (4)/main.py&quot;,
+    &quot;/home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (1)/Сумрачные Подземелья/main.py&quot;
+  ]
+}</component>
+  <component name="IgnoredFileRootStore">
+    <option name="generatedRoots">
+      <set>
+        <option value="$PROJECT_DIR$/.idea" />
+      </set>
+    </option>
+  </component>
+  <component name="LanguageUsageStatistics">
+    <language id="JSON">
+      <summary usageCount="1" lastUsage="1794649452378" />
+    </language>
+    <language id="Python">
+      <summary usageCount="23" lastUsage="1794677708983" />
+    </language>
+  </component>
+  <component name="ProjectView">
+    <navigator currentView="ProjectPane" proportions="" version="1" />
+    <panes>
+      <pane id="ProjectPane">
+        <subPane>
+          <expand>
+            <path>
+              <item name="PythonProject" type="b2602c69:ProjectViewProjectNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject}" type="462c0819:PsiDirectoryNode" />
+            </path>
+            <path>
+              <item name="PythonProject" type="b2602c69:ProjectViewProjectNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)}" type="462c0819:PsiDirectoryNode" />
+            </path>
+            <path>
+              <item name="PythonProject" type="b2602c69:ProjectViewProjectNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)}" type="462c0819:PsiDirectoryNode" />
+            </path>
+            <path>
+              <item name="PythonProject" type="b2602c69:ProjectViewProjectNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья}" type="462c0819:PsiDirectoryNode" />
+            </path>
+            <path>
+              <item name="PythonProject" type="b2602c69:ProjectViewProjectNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)}" type="462c0819:PsiDirectoryNode" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья}" type="462c0819:PsiDirectoryNode" />
+            </path>
+          </expand>
+          <select />
+          <presentation>
+            <attributes />
+            <data iconPath="expui/toolwindows/project.svg" iconPlugin="com.intellij" isLeaf="false" text="PythonProject" />
+            <item name="PythonProject" type="b2602c69:ProjectViewProjectNode" />
+            <presentation>
+              <attributes>
+                <map>
+                  <entry key="filePath" value="$PROJECT_DIR$" />
+                </map>
+              </attributes>
+              <data iconModule="intellij.python.pyproject" iconPath="icons/com/intellij/python/pyproject/expui/model/pyProjectModule.svg" iconPlugin="PythonCore" isLeaf="false" text="PythonProject" />
+              <item name="dir{file:///home/maksim/PycharmProjects/PythonProject}" type="462c0819:PsiDirectoryNode" />
+              <presentation>
+                <attributes>
+                  <map>
+                    <entry key="filePath" value="$PROJECT_DIR$/.venv" />
+                  </map>
+                </attributes>
+                <data iconPath="expui/nodes/excludeRoot.svg" iconPlugin="com.intellij" isLeaf="false" text=".venv" />
+                <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/.venv}" type="462c0819:PsiDirectoryNode" />
+              </presentation>
+              <presentation>
+                <attributes>
+                  <map>
+                    <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)" />
+                  </map>
+                </attributes>
+                <data iconPath="expui/nodes/folder.svg" iconPlugin="com.intellij" isLeaf="false" text="remix-remix-remix-isaac's-descent_-basement-roguelike (3)" />
+                <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)}" type="462c0819:PsiDirectoryNode" />
+                <presentation>
+                  <attributes>
+                    <map>
+                      <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)" />
+                    </map>
+                  </attributes>
+                  <data iconPath="expui/nodes/folder.svg" iconPlugin="com.intellij" isLeaf="false" text="remix-remix-remix-isaac's-descent_-basement-roguelike (4)" />
+                  <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)}" type="462c0819:PsiDirectoryNode" />
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья" />
+                      </map>
+                    </attributes>
+                    <data iconPath="expui/nodes/folder.svg" iconPlugin="com.intellij" isLeaf="false" text="Сумрачные Подземелья" />
+                    <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья}" type="462c0819:PsiDirectoryNode" />
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/bosses.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="bosses.py" />
+                      <item name="bosses.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/bullet.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="bullet.py" />
+                      <item name="bullet.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/codex.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="codex.py" />
+                      <item name="codex.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/cutscene.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="cutscene.py" />
+                      <item name="cutscene.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/dungeon.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="dungeon.py" />
+                      <item name="dungeon.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/enemy.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="enemy.py" />
+                      <item name="enemy.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/heroes.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="heroes.py" />
+                      <item name="heroes.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/i18n.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="i18n.py" />
+                      <item name="i18n.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/items.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="items.py" />
+                      <item name="items.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/lighting.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="lighting.py" />
+                      <item name="lighting.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/main.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="main.py" />
+                      <item name="main.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/player.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="player.py" />
+                      <item name="player.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/README.md" />
+                        </map>
+                      </attributes>
+                      <data iconPath="expui/fileTypes/markdown.svg" iconPlugin="com.intellij" isLeaf="true" text="README.md" />
+                      <item name="README.md" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/requirements.txt" />
+                        </map>
+                      </attributes>
+                      <data iconPath="expui/fileTypes/text.svg" iconPlugin="com.intellij" isLeaf="true" text="requirements.txt" />
+                      <item name="requirements.txt" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/room.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="room.py" />
+                      <item name="room.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/settings.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="settings.py" />
+                      <item name="settings.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/sound.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="sound.py" />
+                      <item name="sound.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/ui.py" />
+                        </map>
+                      </attributes>
+                      <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="ui.py" />
+                      <item name="ui.py" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                    <presentation>
+                      <attributes>
+                        <map>
+                          <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/user_settings.json" />
+                        </map>
+                      </attributes>
+                      <data iconPath="expui/fileTypes/json.svg" iconPlugin="com.intellij" isLeaf="true" text="user_settings.json" />
+                      <item name="user_settings.json" type="ab9368bb:PsiFileNode" />
+                    </presentation>
+                  </presentation>
+                </presentation>
+                <presentation>
+                  <attributes>
+                    <map>
+                      <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья" />
+                    </map>
+                  </attributes>
+                  <data iconPath="expui/nodes/folder.svg" iconPlugin="com.intellij" isLeaf="false" text="Сумрачные Подземелья" />
+                  <item name="dir{file:///home/maksim/PycharmProjects/PythonProject/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья}" type="462c0819:PsiDirectoryNode" />
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/bosses.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="bosses.py" />
+                    <item name="bosses.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/bullet.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="bullet.py" />
+                    <item name="bullet.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/codex.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="codex.py" />
+                    <item name="codex.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/cutscene.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="cutscene.py" />
+                    <item name="cutscene.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/dungeon.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="dungeon.py" />
+                    <item name="dungeon.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/enemy.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="enemy.py" />
+                    <item name="enemy.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/heroes.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="heroes.py" />
+                    <item name="heroes.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/i18n.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="i18n.py" />
+                    <item name="i18n.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/items.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="items.py" />
+                    <item name="items.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/lighting.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="lighting.py" />
+                    <item name="lighting.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/main.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="main.py" />
+                    <item name="main.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/player.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="player.py" />
+                    <item name="player.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/README.md" />
+                      </map>
+                    </attributes>
+                    <data iconPath="expui/fileTypes/markdown.svg" iconPlugin="com.intellij" isLeaf="true" text="README.md" />
+                    <item name="README.md" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/requirements.txt" />
+                      </map>
+                    </attributes>
+                    <data iconPath="expui/fileTypes/text.svg" iconPlugin="com.intellij" isLeaf="true" text="requirements.txt" />
+                    <item name="requirements.txt" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/room.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="room.py" />
+                    <item name="room.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/settings.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="settings.py" />
+                    <item name="settings.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/sound.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="sound.py" />
+                    <item name="sound.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                  <presentation>
+                    <attributes>
+                      <map>
+                        <entry key="filePath" value="$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/ui.py" />
+                      </map>
+                    </attributes>
+                    <data iconModule="intellij.python.parser" iconPath="icons/com/jetbrains/python/parser/expui/python.svg" iconPlugin="PythonCore" isLeaf="true" text="ui.py" />
+                    <item name="ui.py" type="ab9368bb:PsiFileNode" />
+                  </presentation>
+                </presentation>
+              </presentation>
+              <presentation>
+                <attributes>
+                  <map>
+                    <entry key="filePath" value="$PROJECT_DIR$/pyproject.toml" />
+                  </map>
+                </attributes>
+                <data iconPath="expui/fileTypes/toml.svg" iconPlugin="com.intellij" isLeaf="true" text="pyproject.toml" />
+                <item name="pyproject.toml" type="ab9368bb:PsiFileNode" />
+              </presentation>
+              <presentation>
+                <attributes>
+                  <map>
+                    <entry key="filePath" value="$PROJECT_DIR$/To" />
+                  </map>
+                </attributes>
+                <data iconPath="expui/fileTypes/text.svg" iconPlugin="com.intellij" isLeaf="true" text="To" />
+                <item name="To" type="ab9368bb:PsiFileNode" />
+              </presentation>
+              <presentation>
+                <attributes>
+                  <map>
+                    <entry key="filePath" value="$PROJECT_DIR$/uv.lock" />
+                  </map>
+                </attributes>
+                <data iconPath="expui/fileTypes/toml.svg" iconPlugin="com.intellij" isLeaf="true" text="uv.lock" />
+                <item name="uv.lock" type="ab9368bb:PsiFileNode" />
+              </presentation>
+            </presentation>
+            <presentation>
+              <attributes />
+              <data iconPath="nodes/ppLib.svg" iconPlugin="com.intellij" isLeaf="false" text="External Libraries" />
+              <item name="External Libraries" type="cb654da1:ExternalLibrariesNode" />
+            </presentation>
+            <presentation>
+              <attributes />
+              <data iconPath="scope/scratches.svg" iconPlugin="com.intellij" isLeaf="true" text="Scratches and Consoles" />
+              <item name="Scratches and Consoles" type="b85a3e1f:ScratchTreeStructureProvider$MyProjectNode" />
+            </presentation>
+          </presentation>
+        </subPane>
+      </pane>
+      <pane id="Scope" />
+      <pane id="Scope" />
+    </panes>
+  </component>
+  <component name="TerminalTabsStorage">
+    <option name="tabs">
+      <TerminalSessionPersistedTab name="Local" workingDirectory="$PROJECT_DIR$" processType="SHELL">
+        <option name="shellCommand">
+          <option value="/usr/bin/bash" />
+          <option value="-i" />
+        </option>
+        <option name="envVariables">
+          <map />
+        </option>
+      </TerminalSessionPersistedTab>
+      <TerminalSessionPersistedTab name="Local (2)" workingDirectory="$PROJECT_DIR$" processType="SHELL">
+        <option name="shellCommand">
+          <option value="/usr/bin/bash" />
+          <option value="-i" />
+        </option>
+        <option name="envVariables">
+          <map />
+        </option>
+      </TerminalSessionPersistedTab>
+      <TerminalSessionPersistedTab name="Claude Code" workingDirectory="$PROJECT_DIR$" processType="NON_SHELL">
+        <option name="shellCommand">
+          <option value="/usr/bin/claude" />
+        </option>
+        <option name="envVariables">
+          <map />
+        </option>
+      </TerminalSessionPersistedTab>
+      <TerminalSessionPersistedTab name="Claude Code" workingDirectory="$PROJECT_DIR$" processType="NON_SHELL">
+        <option name="shellCommand">
+          <option value="/usr/bin/claude" />
+        </option>
+        <option name="envVariables">
+          <map />
+        </option>
+      </TerminalSessionPersistedTab>
+      <TerminalSessionPersistedTab name="Claude Code" workingDirectory="$PROJECT_DIR$" processType="NON_SHELL">
+        <option name="shellCommand">
+          <option value="/usr/bin/claude" />
+        </option>
+        <option name="envVariables">
+          <map />
+        </option>
+      </TerminalSessionPersistedTab>
+      <TerminalSessionPersistedTab name="Claude Code" workingDirectory="$PROJECT_DIR$" processType="NON_SHELL">
+        <option name="shellCommand">
+          <option value="/usr/bin/claude" />
+        </option>
+        <option name="envVariables">
+          <map />
+        </option>
+      </TerminalSessionPersistedTab>
+    </option>
+  </component>
+  <component name="ToolWindowManager">
+    <layoutV2>
+      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.18888274" />
+      <window_info id="Commit" order="1" weight="0.25" />
+      <window_info id="Structure" order="2" side_tool="true" weight="0.25" />
+      <window_info anchor="bottom" id="Version Control" order="0" />
+      <window_info anchor="bottom" id="Problems" order="1" />
+      <window_info anchor="bottom" id="Problems View" order="2" weight="0.32321772" />
+      <window_info anchor="bottom" id="Terminal" order="3" weight="0.32996148" />
+      <window_info anchor="bottom" id="Services" order="4" />
+      <window_info anchor="bottom" id="Python Console" order="5" weight="0.1" />
+      <window_info anchor="bottom" id="Run" order="6" visible="true" weight="0.27946955" />
+      <window_info anchor="bottom" id="Debug" order="7" show_stripe_button="false" weight="0.31743738" />
+      <window_info anchor="right" content_ui="combo" id="Notifications" order="0" weight="0.25" />
+      <window_info anchor="right" id="AIAssistant" order="1" weight="0.25" />
+      <window_info anchor="right" id="Database" order="2" weight="0.25" />
+      <window_info anchor="right" id="Gradle" order="3" weight="0.25" />
+      <window_info anchor="right" id="Maven" order="4" weight="0.25" />
+      <window_info anchor="right" id="Plots" order="5" weight="0.1" />
+      <window_info anchor="right" id="Python Packages" order="6" weight="0.25" />
+      <unified_weights bottom="0.27946955" left="0.18888274" />
+    </layoutV2>
+    <recentWindows>
+      <value>Run</value>
+      <value>Project</value>
+      <value>Debug</value>
+      <value>Problems View</value>
+      <value>Terminal</value>
+    </recentWindows>
+  </component>
+  <component name="WindowStateProjectService">
+    <state width="1188" height="276" key="GridCell.Tab.0.bottom" timestamp="1794674125342">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="1188" height="276" key="GridCell.Tab.0.bottom/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794674125342" />
+    <state width="826" height="288" key="GridCell.Tab.0.bottom/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794651718740" />
+    <state width="1188" height="276" key="GridCell.Tab.0.center" timestamp="1794674125342">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="1188" height="276" key="GridCell.Tab.0.center/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794674125342" />
+    <state width="826" height="288" key="GridCell.Tab.0.center/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794651718739" />
+    <state width="1188" height="276" key="GridCell.Tab.0.left" timestamp="1794674125342">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="1188" height="276" key="GridCell.Tab.0.left/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794674125342" />
+    <state width="826" height="288" key="GridCell.Tab.0.left/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794651718739" />
+    <state width="1188" height="276" key="GridCell.Tab.0.right" timestamp="1794674125342">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="1188" height="276" key="GridCell.Tab.0.right/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794674125342" />
+    <state width="826" height="288" key="GridCell.Tab.0.right/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794651718739" />
+    <state width="826" height="282" key="GridCell.Tab.1.bottom" timestamp="1794670787281">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="826" height="282" key="GridCell.Tab.1.bottom/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794670787281" />
+    <state width="1726" height="288" key="GridCell.Tab.1.bottom/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794648097468" />
+    <state width="826" height="282" key="GridCell.Tab.1.center" timestamp="1794670787281">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="826" height="282" key="GridCell.Tab.1.center/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794670787281" />
+    <state width="1726" height="288" key="GridCell.Tab.1.center/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794648097468" />
+    <state width="826" height="282" key="GridCell.Tab.1.left" timestamp="1794670787281">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="826" height="282" key="GridCell.Tab.1.left/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794670787281" />
+    <state width="1726" height="288" key="GridCell.Tab.1.left/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794648097468" />
+    <state width="826" height="282" key="GridCell.Tab.1.right" timestamp="1794670787281">
+      <screen x="0" y="0" width="1920" height="1200" />
+    </state>
+    <state width="826" height="282" key="GridCell.Tab.1.right/0.0.1920.1200/1920.0.1920.1080@0.0.1920.1200" timestamp="1794670787281" />
+    <state width="1726" height="288" key="GridCell.Tab.1.right/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794648097468" />
+    <state x="1920" y="0" width="900" height="700" key="SettingsEditor" timestamp="1794595329482">
+      <screen x="1920" y="0" width="1920" height="1080" />
+    </state>
+    <state x="1920" y="0" width="900" height="700" key="SettingsEditor/0.0.1920.1200/1920.0.1920.1080@1920.0.1920.1080" timestamp="1794595329482" />
+  </component>
+  <component name="editorHistoryManager">
+    <entry file="file://$PROJECT_DIR$/isaac's-descent_-basement-roguelike/main.py" />
+    <entry file="file://$PROJECT_DIR$/isaac's-descent_-basement-roguelike/isaac's-descent_-basement-roguelike (2)/main.py" />
+    <entry file="file://$PROJECT_DIR$/isaac's-descent_-basement-roguelike/isaac's-descent_-basement-roguelike (2)/pygame_isaac/main.py" />
+    <entry file="file://$PROJECT_DIR$/isaac's-descent_-basement-roguelike (4)/metadata.json" />
+    <entry file="file://$PROJECT_DIR$/isaac's-descent_-basement-roguelike (4)/main.py" />
+    <entry file="file://$PROJECT_DIR$/Сумрачные подземелья/asset/main.py" />
+    <entry file="file://$PROJECT_DIR$/remix-remix-isaac's-descent_-basement-roguelike/asset/main.py" />
+    <entry file="file://$PROJECT_DIR$/remix-remix-isaac's-descent_-basement-roguelike/main.py" />
+    <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike/main.py" />
+    <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (1)/Сумрачные Подземелья/main.py" />
+    <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/lighting.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="44">
+          <caret line="2" selection-start-line="2" selection-end-line="2" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/Сумрачные Подземелья/main.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state>
+          <folding>
+            <element signature="e#0#11#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/remix-remix-remix-isaac's-descent_-basement-roguelike (3)/remix-remix-remix-isaac's-descent_-basement-roguelike (4)/Сумрачные Подземелья/main.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state>
+          <folding>
+            <element signature="e#0#11#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$USER_HOME$/Downloads/Gloomy-Dungeons-main/Сумрачные Подземелья/main.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state>
+          <folding>
+            <element signature="e#0#11#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+  </component>
+</project>

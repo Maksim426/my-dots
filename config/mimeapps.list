@@ -1,9 +1,17 @@
-
 [Default Applications]
 application/x-ms-dos-executable=wine-exe.desktop
 application/x-msdownload=wine-exe.desktop
-text/html=google-chrome.desktop
-x-scheme-handler/http=google-chrome.desktop
-x-scheme-handler/https=google-chrome.desktop
-x-scheme-handler/about=google-chrome.desktop
-x-scheme-handler/unknown=google-chrome.desktop
+text/html=firefox.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+x-scheme-handler/millida=millida-launcher.desktop
+x-scheme-handler/jetbrains=jetbrainsd.desktop
+x-scheme-handler/mailto=firefox.desktop
+application/xhtml+xml=firefox.desktop
+x-scheme-handler/githubstore=github-store-deeplink.desktop
+
+[Added Associations]
+application/vnd.openxmlformats-officedocument.presentationml.presentation=chrome-kefjledonklijopmnomlcbpllchaibag-Default.desktop;
+text/x-python=codium.desktop;jetbrains-pycharm-99a1e187-f949-4209-b1af-8aed5aaad87b.desktop;

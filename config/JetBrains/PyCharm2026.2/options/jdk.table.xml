@@ -1,0 +1,54 @@
+<application>
+  <component name="ProjectJdkTable">
+    <jdk version="2">
+      <name value="~/PycharmProjects/WelcomeScreen/.venv" />
+      <type value="Python SDK" />
+      <version value="Python 3.14.9" />
+      <homePath value="$USER_HOME$/PycharmProjects/WelcomeScreen/.venv/bin/python" />
+      <roots>
+        <classPath>
+          <root type="composite">
+            <root url="file:///usr/lib/python3.14" type="simple" />
+            <root url="file:///usr/lib/python3.14/lib-dynload" type="simple" />
+            <root url="file://$USER_HOME$/PycharmProjects/WelcomeScreen/.venv/lib/python3.14/site-packages" type="simple" />
+            <root url="file://$USER_HOME$/.cache/JetBrains/PyCharm2026.2/python_stubs/-807260156" type="simple" />
+            <root url="file://$APPLICATION_HOME_DIR$/plugins/python-ce/helpers/typeshed/stdlib" type="simple" />
+          </root>
+        </classPath>
+        <sourcePath>
+          <root type="composite" />
+        </sourcePath>
+      </roots>
+      <additional ASSOCIATED_PROJECT_PATH="$USER_HOME$/PycharmProjects/WelcomeScreen" WORKING_DIRECTORY="$USER_HOME$/PycharmProjects/WelcomeScreen" SDK_UUID="040505e8-cc1f-4266-9d47-ee24ebefba19">
+        <setting name="FLAVOR_ID" value="VirtualEnvSdkFlavor" />
+        <setting name="FLAVOR_DATA" value="{}" />
+      </additional>
+    </jdk>
+    <jdk version="2">
+      <name value="~/PycharmProjects/PythonProject/.venv" />
+      <type value="Python SDK" />
+      <version value="Python 3.14.9" />
+      <homePath value="$USER_HOME$/PycharmProjects/PythonProject/.venv/bin/python" />
+      <roots>
+        <classPath>
+          <root type="composite">
+            <root url="file:///usr/lib/python3.14" type="simple" />
+            <root url="file:///usr/lib/python3.14/lib-dynload" type="simple" />
+            <root url="file://$USER_HOME$/PycharmProjects/PythonProject/.venv/lib/python3.14/site-packages" type="simple" />
+            <root url="file://$USER_HOME$/.local/lib/python3.14/site-packages" type="simple" />
+            <root url="file:///usr/lib/python3.14/site-packages" type="simple" />
+            <root url="file://$USER_HOME$/.cache/JetBrains/PyCharm2026.2/python_stubs/1747560373" type="simple" />
+            <root url="file://$APPLICATION_HOME_DIR$/plugins/python-ce/helpers/typeshed/stdlib" type="simple" />
+          </root>
+        </classPath>
+        <sourcePath>
+          <root type="composite" />
+        </sourcePath>
+      </roots>
+      <additional ASSOCIATED_PROJECT_PATH="$USER_HOME$/PycharmProjects/PythonProject" WORKING_DIRECTORY="$USER_HOME$/PycharmProjects/PythonProject" SDK_UUID="7653f8f7-f7e0-448f-9720-8be30596edeb" IS_UV="true" UV_WORKING_DIR="$USER_HOME$/PycharmProjects/PythonProject" UV_VENV_PATH="$USER_HOME$/PycharmProjects/PythonProject/.venv" UV_TOOL_PATH="/usr/bin/uv">
+        <setting name="FLAVOR_ID" value="UvSdkFlavor" />
+        <setting name="FLAVOR_DATA" value="{&quot;uvWorkingDirectory&quot;:&quot;/home/maksim/PycharmProjects/PythonProject&quot;,&quot;usePip&quot;:false,&quot;venvPath&quot;:&quot;/home/maksim/PycharmProjects/PythonProject/.venv&quot;,&quot;uvPath&quot;:&quot;/usr/bin/uv&quot;}" />
+      </additional>
+    </jdk>
+  </component>
+</application>

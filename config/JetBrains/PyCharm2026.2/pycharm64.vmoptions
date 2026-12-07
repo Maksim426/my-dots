@@ -1,0 +1,4 @@
+-Xmx1963m
+-Dide.managed.by.toolbox=/opt/jetbrains-toolbox/jetbrains-toolbox
+-Dtoolbox.notification.token=2e22d967-9fa0-4172-a4b4-e9b7f8f7d0aa
+-Dtoolbox.notification.portFile=/home/maksim/.cache/JetBrains/Toolbox/ports/dad8fe6f-e82d-47a5-88da-ee72a726e0ba.port

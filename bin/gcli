@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -f "$HOME/.zshenv" ]]; then
+set +u
+source "$HOME/.zshenv" >/dev/null 2>&1 || true
+set -u
+fi
+
+LOCAL_MODEL="${GCLI_LOCAL_MODEL:-gemma4:12b}"
+OLLAMA_HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+FORCE_LOCAL="${GCLI_FORCE_LOCAL:-1}"
+THINK_MODE="${GCLI_THINK:-0}"
+
+parse_think_flag() {
+case "${1:-}" in
+1|true|TRUE|yes|YES|on|ON) echo "true" ;;
+*) echo "false" ;;
+esac
+}
+
+run_local_chat() {
+local prompt="$1"
+local think_bool
+think_bool="$(parse_think_flag "$THINK_MODE")"
+
+python3 - "$OLLAMA_HOST" "$LOCAL_MODEL" "$prompt" "$think_bool" <<'PY'
+import json
+import sys
+import urllib.request
+
+host, model, prompt, think_str = sys.argv[1:5]
+think_val = think_str.lower() == "true"
+
+payload = {
+"model": model,
+"messages": [{"role": "user", "content": prompt}],
+"stream": False,
+"think": think_val,
+}
+
+req = urllib.request.Request(
+f"{host.rstrip('/')}/api/chat",
+data=json.dumps(payload).encode("utf-8"),
+headers={"Content-Type": "application/json"},
+method="POST",
+)
+
+try:
+with urllib.request.urlopen(req, timeout=180) as resp:
+    data = json.loads(resp.read().decode("utf-8"))
+except Exception as exc:
+print(f"Ошибка запроса к Ollama ({host}): {exc}", file=sys.stderr)
+sys.exit(1)
+
+msg = data.get("message") or {}
+thinking = (msg.get("thinking") or "").strip()
+content = (msg.get("content") or "").strip()
+
+if thinking and think_val:
+print(f"[Размышления]\n{thinking}\n[/Размышления]\n")
+
+print(content if content else data)
+PY
+}
+
+ARGS=()
+while [[ "$#" -gt 0 ]]; do
+case "$1" in
+--think)
+  THINK_MODE="1"
+  shift
+  ;;
+--no-think)
+  THINK_MODE="0"
+  shift
+  ;;
+-p)
+  shift
+  ;;
+*)
+  ARGS+=("$1")
+  shift
+  ;;
+esac
+done
+
+PROMPT="${ARGS[*]:-}"
+
+if [[ -n "$PROMPT" ]]; then
+run_local_chat "$PROMPT"
+exit 0
+fi
+
+echo "Локальный чат запущен (модель: $LOCAL_MODEL | размышления: $THINK_MODE). Команды: /think, /nothink, /exit"
+while true; do
+printf "\n\033[1mТы > \033[0m"
+IFS= read -r line || break
+[[ -z "${line// }" ]] && continue
+case "$line" in
+/exit|exit|quit) break ;;
+/think)
+  THINK_MODE="1"
+  echo "Размышления включены."
+  continue
+  ;;
+/nothink)
+  THINK_MODE="0"
+  echo "Размышления выключены."
+  continue
+  ;;
+esac
+
+printf "\033[1m%s > \033[0m" "$LOCAL_MODEL"
+run_local_chat "$line"
+done

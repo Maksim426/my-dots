@@ -1,0 +1,45 @@
+{
+    "appearance": {
+        "transparency": {
+            "enabled": true
+        }
+    },
+    "bar": {
+        "workspaces": {
+            "activeTrail": true,
+            "maxWindowIcons": 5,
+            "occupiedBg": false,
+            "perMonitor": true,
+            "showUnoccupied": true,
+            "showWindows": true,
+            "showWindowsOnSpecialWorkspaces": true,
+            "shown": 4
+        }
+    },
+    "dashboard": {
+        "resourceUpdateInterval": 1000,
+        "showClockSeconds": false
+    },
+    "general": {
+        "language": ""
+    },
+    "launcher": {
+        "actionPrefix": ">",
+        "enableDangerousActions": true,
+        "useFuzzy": {
+            "actions": true,
+            "apps": false
+        },
+        "vimKeybinds": false
+    },
+    "services": {
+        "clockFormat": "Auto",
+        "dataUnits": "Decimal",
+        "smartScheme": true,
+        "visualiserBars": 60,
+        "weatherUnits": "Celsius"
+    },
+    "sidebar": {
+        "dragThreshold": 80
+    }
+}

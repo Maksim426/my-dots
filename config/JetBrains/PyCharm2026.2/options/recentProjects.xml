@@ -1,0 +1,42 @@
+<application>
+  <component name="RecentProjectsManager">
+    <option name="additionalInfo">
+      <map>
+        <entry key="$USER_HOME$/PycharmProjects/WelcomeScreen">
+          <value>
+            <RecentProjectMetaInfo frameTitle="WelcomeScreen – Welcome to PyCharm" projectWorkspaceId="3JpdJcWJZRoLjkPIbDQrWRDuxPN">
+              <option name="activationTimestamp" value="1794593676489" />
+              <option name="binFolder" value="$APPLICATION_HOME_DIR$/bin" />
+              <option name="build" value="PC-262.10968.92" />
+              <option name="buildTimestamp" value="1790011020000" />
+              <option name="colorInfo">
+                <RecentProjectColorInfo associatedIndex="8" />
+              </option>
+              <frame x="1920" y="0" width="1808" height="1025" extendedState="6" />
+              <option name="productionCode" value="PC" />
+              <option name="projectOpenTimestamp" value="1790361875823" />
+            </RecentProjectMetaInfo>
+          </value>
+        </entry>
+        <entry key="$USER_HOME$/PycharmProjects/PythonProject">
+          <value>
+            <RecentProjectMetaInfo frameTitle="PythonProject – remix-remix-remix-isaac's-descent_-basement-roguelike (4)/…/main.py" opened="true" projectWorkspaceId="3M3yjFxWzsGN5syu1PKFHgKUIXn">
+              <option name="activationTimestamp" value="1794677729406" />
+              <option name="binFolder" value="$APPLICATION_HOME_DIR$/bin" />
+              <option name="build" value="PY-262.9437.214" />
+              <option name="buildTimestamp" value="1786463280000" />
+              <option name="colorInfo">
+                <RecentProjectColorInfo associatedIndex="0" />
+              </option>
+              <frame x="1920" y="0" width="1808" height="1018" extendedState="6" />
+              <option name="productionCode" value="PY" />
+              <option name="projectOpenTimestamp" value="1794593678819" />
+            </RecentProjectMetaInfo>
+          </value>
+        </entry>
+      </map>
+    </option>
+    <option name="lastOpenedProject" value="$USER_HOME$/PycharmProjects/PythonProject" />
+    <option name="lastProjectLocation" value="$USER_HOME$/PycharmProjects" />
+  </component>
+</application>
