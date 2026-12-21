@@ -22,6 +22,12 @@ if [ -d "$HOME_DIR/bin" ]; then
     rsync -a --delete "$HOME_DIR/bin/" "$REPO_DIR/bin/"
 fi
 
+echo "==> Синхронизация helper-скриптов из ~/.local/bin"
+mkdir -p "$REPO_DIR/bin"
+for f in ring-nexus ring-gravity ring-chaos; do
+    [ -f "$HOME_DIR/.local/bin/$f" ] && cp -a "$HOME_DIR/.local/bin/$f" "$REPO_DIR/bin/"
+done
+
 echo "==> Вычищаю секреты из dotfiles"
 python3 - "$REPO_DIR" <<'PY'
 import pathlib, re, sys
