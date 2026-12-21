@@ -1,0 +1,22 @@
+{
+  "weather": {
+    "enabled": true,
+    "position": "bottom-left"
+  },
+  "resources": {
+    "enabled": true,
+    "position": "top-right"
+  },
+  "media": {
+    "enabled": true,
+    "position": "bottom-center"
+  },
+  "calendar": {
+    "enabled": true,
+    "position": "middle-left"
+  },
+  "battery": {
+    "enabled": true,
+    "position": "top-left"
+  }
+}

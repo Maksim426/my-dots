@@ -107,37 +107,3 @@ TLX1_DOWN = "scroll:up:3"
 TLX1_UP = "scroll:down:3"
 TLX1_LEFT = "scroll:right:3"
 TLX1_RIGHT = "scroll:left:2"
-
-[[modes]]
-id = "tiling"
-name = "Тайлинг"
-icon = "view-grid-symbolic"
-
-[modes.buttons]
-KEY_VOLUMEUP = "key:SUPER+Up"
-KEY_VOLUMEDOWN = "window:close"
-KEY_PREVIOUSSONG = "key:SUPER+Left"
-KEY_NEXTSONG = "key:SUPER+Right"
-KEY_PLAYPAUSE = "none"
-KEY_POWER = "none"
-KEY_CAMERA = "none"
-TLX1_CENTER = "window:float"
-TLX1_DOWN = "key:SUPER+Up"
-TLX1_UP = "key:SUPER+Down"
-
-[[modes]]
-id = "windowed"
-name = "Оконный"
-icon = "preferences-system-windows-symbolic"
-
-[modes.buttons]
-KEY_VOLUMEUP = "window:fullscreen"
-KEY_VOLUMEDOWN = "window:close"
-KEY_PREVIOUSSONG = "window:prev"
-KEY_NEXTSONG = "window:next"
-KEY_PLAYPAUSE = "none"
-KEY_POWER = "none"
-KEY_CAMERA = "none"
-TLX1_CENTER = "drawer:toggle:launcher"
-TLX1_DOWN = "window:fullscreen"
-TLX1_UP = "window:float"
