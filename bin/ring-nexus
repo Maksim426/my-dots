@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""CLI-мост между настройками Nexus (Caelestia) и приложением ring-remote (TL-X1)."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+APP_DIR = Path.home() / ".local" / "share" / "ring-remote"
+sys.path.insert(0, str(APP_DIR))
+import config as C  # noqa: E402
+
+
+def parse_value(v: str):
+    low = v.lower()
+    if low in ("true", "false"):
+        return low == "true"
+    try:
+        return int(v)
+    except ValueError:
+        return v
+
+
+def _slots(config: dict) -> list[dict]:
+    keymap = config.get("keymap", {})
+    buttons = config.get("buttons", {})
+    res = []
+    for slot, _glyph, _icon, label, _pos, _default in C.PHYSICAL_SLOTS:
+        key = keymap.get(slot, "")
+        clean = label.replace(" (♡)", "").replace("♡", "").strip() or slot
+        res.append({
+            "slot": slot,
+            "label": clean,
+            "keycode": key,
+        })
+    return res
+
+
+def _presets() -> list[dict]:
+    return [{"id": pid, "label": label, "param": param} for pid, label, param in C.ACTION_PRESETS]
+
+
+def cmd_get() -> int:
+    cfg = C.load_config_safe()
+    config, err = cfg if isinstance(cfg, tuple) else (cfg, None)
+    state = C.read_state() or {}
+    slots = _slots(config)
+    modes = []
+    for m in config.get("modes", []):
+        mb = m.get("buttons", {})
+        infos = []
+        for sl in slots:
+            action = mb.get(sl["keycode"], "none")
+            preset, param = C.parse_action(action)
+            infos.append({**sl, "action": action, "preset": preset, "param": param})
+        modes.append({
+            "id": m.get("id"),
+            "name": m.get("name"),
+            "icon": m.get("icon"),
+            "buttons": mb,
+            "button_infos": infos,
+        })
+    out = {
+        "settings": config.get("settings", {}),
+        "modes": modes,
+        "buttons": config.get("buttons", {}),
+        "slots": slots,
+        "presets": _presets(),
+        "profiles": C.list_profiles(),
+        "state": state,
+        "config_path": str(C.CONFIG_PATH),
+        "error": err,
+    }
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
+def cmd_set(key: str, value: str) -> int:
+    if key not in C.default_config()["settings"]:
+        print(f"unknown setting: {key}", file=sys.stderr)
+        return 2
+    config = C.load_config()
+    config["settings"][key] = parse_value(value)
+    config = C.normalize(config)
+    C.save_config(config)
+    C.send_cmd({"cmd": "reload"})
+    return 0
+
+
+def cmd_set_mode(mode_id: str) -> int:
+    C.send_cmd({"cmd": "set_mode", "mode_id": mode_id})
+    return 0
+
+
+def cmd_set_action_built(mode_id: str, keycode: str, preset: str, param: str = "") -> int:
+    config = C.load_config()
+    mode = next((m for m in config.get("modes", []) if m.get("id") == mode_id), None)
+    if mode is None:
+        print(f"mode not found: {mode_id}", file=sys.stderr)
+        return 2
+    action = C.build_action(preset, param if param != "" else None)
+    mode.setdefault("buttons", {})[keycode] = action
+    C.save_config(config)
+    C.send_cmd({"cmd": "reload"})
+    return 0
+
+
+def cmd_next_mode() -> int:
+    C.send_cmd({"cmd": "next_mode"})
+    return 0
+
+
+def cmd_prev_mode() -> int:
+    C.send_cmd({"cmd": "prev_mode"})
+    return 0
+
+
+def cmd_save_profile(name: str) -> int:
+    config = C.load_config()
+    C.save_profile(name, config)
+    return 0
+
+
+def cmd_load_profile(name: str) -> int:
+    config = C.load_profile(name)
+    if config is None:
+        print(f"profile not found: {name}", file=sys.stderr)
+        return 2
+    C.save_config(config)
+    C.send_cmd({"cmd": "reload"})
+    return 0
+
+
+def cmd_delete_profile(name: str) -> int:
+    C.delete_profile(name)
+    return 0
+
+
+def cmd_reload() -> int:
+    C.send_cmd({"cmd": "reload"})
+    return 0
+
+
+def cmd_learn() -> int:
+    C.send_cmd({"cmd": "learn_once"})
+    return 0
+
+
+def cmd_cancel_learn() -> int:
+    C.send_cmd({"cmd": "learn_cancel"})
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: ring-nexus get|set <key> <value>|set-mode <id>|reload|learn|cancel-learn", file=sys.stderr)
+        return 2
+    action = sys.argv[1]
+    if action == "get":
+        return cmd_get()
+    if action == "set" and len(sys.argv) >= 4:
+        return cmd_set(sys.argv[2], " ".join(sys.argv[3:]))
+    if action == "set-mode" and len(sys.argv) >= 3:
+        return cmd_set_mode(sys.argv[2])
+    if action == "set-action-built" and len(sys.argv) >= 5:
+        return cmd_set_action_built(sys.argv[2], sys.argv[3], sys.argv[4], " ".join(sys.argv[5:]))
+    if action == "next-mode":
+        return cmd_next_mode()
+    if action == "prev-mode":
+        return cmd_prev_mode()
+    if action == "save-profile" and len(sys.argv) >= 3:
+        return cmd_save_profile(" ".join(sys.argv[2:]))
+    if action == "load-profile" and len(sys.argv) >= 3:
+        return cmd_load_profile(" ".join(sys.argv[2:]))
+    if action == "delete-profile" and len(sys.argv) >= 3:
+        return cmd_delete_profile(" ".join(sys.argv[2:]))
+    if action == "reload":
+        return cmd_reload()
+    if action == "learn":
+        return cmd_learn()
+    if action == "cancel-learn":
+        return cmd_cancel_learn()
+    print(f"bad arguments: {sys.argv[1:]}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

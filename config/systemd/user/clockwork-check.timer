@@ -1,0 +1,10 @@
+[Unit]
+Description=Еженедельная проверка состояния Linux (Clockwork)
+
+[Timer]
+OnCalendar=Mon 10:00
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target

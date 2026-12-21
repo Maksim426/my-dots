@@ -104,3 +104,10 @@ config/go/telemetry/local/upload.token
 
 # --- app caches (lowercase) ---
 **/cache/
+
+# --- extra secrets (2026-12) ---
+config/Happ/subs.db
+config/opencode/service.json
+config/opencode/opencode.jsonc.bak*
+config/obs-studio/**/obs-websocket/
+config/unity3d/**/Analytics/

@@ -4,7 +4,7 @@ hl.config({
     general = {
         layout          = "dwindle",
 
-        allow_tearing   = false, -- Allows `immediate` window rule to work
+        allow_tearing   = true, -- Allows `immediate` window rule (games) to work
 
         gaps_workspaces = vars.workspaceGaps,
         gaps_in         = vars.windowGapsIn,
@@ -15,6 +15,12 @@ hl.config({
             active_border   = vars.activeWindowBorderColour,
             inactive_border = vars.inactiveWindowBorderColour,
         },
+    },
+
+    render = {
+        -- Scan the fullscreen game buffer straight to the display instead of
+        -- compositing it every frame (big win on the iGPU).
+        direct_scanout = true,
     },
 
     dwindle = {

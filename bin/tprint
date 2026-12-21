@@ -1,70 +1,347 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if ! command -v lp >/dev/null 2>&1 || ! command -v lpstat >/dev/null 2>&1 || ! command -v fzf >/dev/null 2>&1; then
-  echo "Нужны установленные cups (lp/lpstat/cancel) и fzf." >&2
-  exit 1
-fi
+PROG="tprint"
 
-ACTION="$(printf "Напечатать файл\nПосмотреть очередь заданий\nОтменить задание из очереди\nОткрыть веб-панель принтера (IP)" | fzf --prompt="Действие > " --height=35% --border)"
-[[ -n "$ACTION" ]] || exit 0
+err() { printf '%s: %s\n' "$PROG" "$*" >&2; }
+info() { printf '%s\n' "$*"; }
 
-PRINTERS="$(lpstat -e 2>/dev/null || true)"
-if [[ -z "$PRINTERS" ]]; then
-  echo "Принтеры в CUPS не найдены." >&2
-  exit 1
-fi
+usage() {
+  cat <<'EOF'
+tprint — печать на Canon G3430 через CUPS
 
-PRINTER="$(printf '%s\n' "$PRINTERS" | fzf --prompt="Принтер > " --height=35% --border)"
-[[ -n "$PRINTER" ]] || exit 0
+  tprint <file>...                        печать через CUPS (дефолтный принтер)
+  tprint --usb <file>...                  печать по USB-подключению
+  tprint --net [<ip>] <file>...          печать по сети; можно указать IP/хост принтера
+  tprint --copies N <file>...            печать N копий
+  tprint --gray <file>...                 печать в оттенках серого
+  tprint --quality <draft|normal|best> <file>...
+                                         качество печати (draft|normal|best)
 
-case "$ACTION" in
-  "Посмотреть очередь заданий")
-    lpstat -o "$PRINTER" || echo "Очередь пуста."
-    exit 0
-    ;;
-  "Отменить задание из очереди")
-    JOBS="$(lpstat -o "$PRINTER" 2>/dev/null || true)"
-    if [[ -z "$JOBS" ]]; then
-      echo "Активных заданий нет."
+  tprint --queue [<dir>]                 интерактивное меню (по умолчанию — ~/)
+  tprint --cancel <job-id>               отменить задание из очереди
+  tprint --status                        статус очереди
+  tprint --help                          показать справку
+EOF
+}
+
+MODE="default"
+NET_ADDR=""
+FILES=()
+COPIES=1
+GRAY=0
+QUALITY="normal"
+SEARCH_DIR="$HOME"
+JOB=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -u|--usb)
+      MODE="usb"
+      shift
+      ;;
+    -n|--net)
+      if [[ $# -gt 0 ]]; then shift; fi
+      if [[ $# -gt 0 && ! "$1" == -* && ! -e "$1" ]]; then
+        NET_ADDR="$1"
+        shift
+      fi
+      MODE="net"
+      ;;
+    --net=*)
+      MODE="net"
+      NET_ADDR="${1#*=}"
+      shift
+      ;;
+    -c|--copies)
+      if [[ $# -ge 2 ]]; then COPIES="$2"; shift 2; fi
+      ;;
+    -g|--gray)
+      GRAY=1
+      shift
+      ;;
+    --quality)
+      if [[ $# -ge 2 ]]; then QUALITY="$2"; shift 2; fi
+      ;;
+    --quality=*)
+      QUALITY="${1#*=}"
+      shift
+      ;;
+    -h|--help)
+      usage
       exit 0
+      ;;
+    --queue)
+      MODE="queue"
+      shift
+      ;;
+    --cancel)
+      MODE="cancel"
+      if [[ $# -ge 2 ]]; then JOB="$2"; shift 2; fi
+      ;;
+    --status)
+      MODE="status"
+      shift
+      ;;
+    --)
+      shift
+      while [[ $# -gt 0 ]]; do FILES+=("$1"); shift; done
+      ;;
+    -*)
+      err "Неизвестный флаг: $1"
+      usage >&2
+      exit 2
+      ;;
+    *)
+      if [[ -d "$1" ]]; then
+        MODE="queue"
+        SEARCH_DIR="$1"
+      else
+        FILES+=("$1")
+      fi
+      shift
+      ;;
+  esac
+done
+
+device_uri() {
+  lpstat -v "$1" 2>/dev/null | sed -n 's/^device for [^:]*:[[:space:]]*//p'
+}
+
+default_printer() {
+  local p
+  p="$(lpstat -d 2>/dev/null | awk -F': *' '/default destination/ {print $2}')"
+  if [[ -n "$p" ]]; then
+    printf '%s' "$p"
+    return 0
+  fi
+  local first
+  first="$(lpstat -e 2>/dev/null | grep -v '^$' | head -n 1)"
+  if [[ -n "$first" ]]; then
+    printf '%s' "$first"
+    return 0
+  fi
+  err "Не найдено ни одного принтера в CUPS."
+  return 1
+}
+
+resolve_printer() {
+  local mode="$MODE"
+  local net_addr="$NET_ADDR"
+  local printer=""
+  local -a cands=()
+  local p dev
+
+  if [[ "$mode" == "usb" ]]; then
+    while IFS= read -r p; do
+      if [[ -z "$p" ]]; then continue; fi
+      dev="$(device_uri "$p")"
+      if [[ "$dev" == *usb* || "$dev" == *gutenprint* || "$dev" == /dev/* ]]; then
+        cands+=("$p")
+      fi
+    done < <(lpstat -e 2>/dev/null | grep -v '^$')
+    if [[ ${#cands[@]} -eq 0 ]]; then
+      err "USB-принтер не найден в CUPS. Подключите принтер по USB и проверьте список: lpstat -e"
+      exit 1
     fi
-    JOB_LINE="$(printf '%s\n' "$JOBS" | fzf --prompt="Какое задание отменить > " --height=40% --border)"
-    [[ -n "$JOB_LINE" ]] || exit 0
-    JOB_ID="${JOB_LINE%% *}"
-    cancel "$JOB_ID"
-    echo "Отменено задание: $JOB_ID"
+    if [[ ${#cands[@]} -eq 1 ]]; then
+      printer="${cands[0]}"
+    else
+      printer="$(printf '%s\n' "${cands[@]}" | fzf --prompt="USB-принтер: " --height=35% --border)"
+    fi
+  else
+    if [[ "$mode" == "net" && -n "$net_addr" ]]; then
+      while IFS= read -r p; do
+        if [[ -z "$p" ]]; then continue; fi
+        dev="$(device_uri "$p")"
+        if [[ "$dev" == *"$net_addr"* ]]; then cands+=("$p"); fi
+      done < <(lpstat -e 2>/dev/null | grep -v '^$')
+      if [[ ${#cands[@]} -eq 1 ]]; then
+        printer="${cands[0]}"
+      elif [[ ${#cands[@]} -gt 1 ]]; then
+        printer="$(printf '%s\n' "${cands[@]}" | fzf --prompt="Принтер сети: " --height=35% --border)"
+      fi
+    fi
+    if [[ -z "$printer" ]]; then
+      printer="$(default_printer)"
+    fi
+  fi
+  printf '%s' "$printer"
+}
+
+do_print() {
+  local printer
+  printer="$(resolve_printer)"
+
+  if [[ ${#FILES[@]} -eq 0 ]]; then
+    info "Нет файлов для печати — открываю меню."
+    do_queue
+    exit 0
+  fi
+
+  local -a opts=(-n "$COPIES")
+  if [[ "$GRAY" -eq 1 ]]; then opts+=(-o ColorModel=Gray); fi
+  case "$QUALITY" in
+    draft) opts+=(-o print-quality=draft) ;;
+    best) opts+=(-o print-quality=best) ;;
+    normal) ;;
+    *)
+      err "Неизвестное качество печати: $QUALITY (используйте draft, normal или best)"
+      exit 2
+      ;;
+  esac
+
+  local f
+  for f in "${FILES[@]}"; do
+    if [[ ! -e "$f" ]]; then
+      err "Файл не найден: $f"
+      continue
+    fi
+    local color="цвет"
+    if [[ "$GRAY" -eq 1 ]]; then color="серый"; fi
+    info "Печать: $f -> $printer (копий: $COPIES, качество: $QUALITY, цвет: $color)"
+    lp -d "$printer" "${opts[@]}" -- "$f"
+  done
+
+  info "Текущая очередь:"
+  lpstat -o "$printer" || true
+}
+
+do_cancel() {
+  local printer
+  printer="$(default_printer)"
+  if [[ -z "$JOB" ]]; then
+    err "Укажите ID задания: tprint --cancel <job-id>"
+    exit 2
+  fi
+  local jobs
+  jobs="$(lpstat -o "$printer" 2>/dev/null || true)"
+  if [[ -z "$jobs" ]]; then
+    info "Активных заданий нет."
+    exit 0
+  fi
+  local job_line
+  job_line="$(printf '%s\n' "$jobs" | fzf --prompt="Какое задание отменить > " --height=40% --border)"
+  if [[ -z "$job_line" ]]; then exit 0; fi
+  local job_id="${job_line%% *}"
+  cancel "$job_id"
+  info "Отменено задание: $job_id"
+}
+
+do_status() {
+  local printer
+  printer="$(default_printer)"
+  info "Принтер: $printer"
+  lpstat -o "$printer" || true
+}
+
+do_queue() {
+  local action
+  action="$(printf "Напечатать файл\nПосмотреть очередь заданий\nОтменить задание из очереди\nОткрыть веб-панель принтера (IP)" | fzf --prompt="Действие > " --height=35% --border)"
+  if [[ -z "$action" ]]; then exit 0; fi
+
+  local printer
+  printer="$(default_printer)"
+  local -a printers=()
+  local p dev
+  while IFS= read -r p; do
+    if [[ -z "$p" ]]; then continue; fi
+    dev="$(device_uri "$p")"
+    if [[ -n "$dev" ]]; then printers+=("$p"); fi
+  done < <(lpstat -e 2>/dev/null | grep -v '^$')
+  if [[ ${#printers[@]} -gt 1 ]]; then
+    printer="$(printf '%s\n' "${printers[@]}" | fzf --prompt="Принтер > " --height=35% --border)"
+  fi
+
+  case "$action" in
+    "Посмотреть очередь заданий")
+      lpstat -o "$printer" || true
+      exit 0
+      ;;
+    "Отменить задание из очереди")
+      do_cancel_with_printer "$printer"
+      exit 0
+      ;;
+    "Открыть веб-панель принтера (IP)")
+      local uri
+      uri="$(lpstat -v "$printer" 2>/dev/null || true)"
+      local ip
+      ip="$(printf '%s\n' "$uri" | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -n 1 || true)"
+      if [[ -n "$ip" ]]; then
+        info "Открываю http://$ip ..."
+        xdg-open "http://$ip" >/dev/null 2>&1 &
+      else
+        info "Не удалось вытащить IP из URI: $uri"
+      fi
+      exit 0
+      ;;
+  esac
+
+  local file
+  file="$(find "$SEARCH_DIR" -maxdepth 5 -type f \( -iname "*.pdf" -o -iname "*.txt" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \) 2>/dev/null | fzf --prompt="Файл > " --height=60% --border)"
+  if [[ -z "$file" ]]; then exit 0; fi
+
+  local copies
+  copies="$(printf "1\n2\n3\n4\n5" | fzf --prompt="Копий > " --height=30% --border)"
+  if [[ -z "$copies" ]]; then exit 0; fi
+
+  local color
+  color="$(printf "Авто / Цвет\nОттенки серого (Gray)" | fzf --prompt="Режим цвета > " --height=30% --border)"
+  if [[ -z "$color" ]]; then exit 0; fi
+
+  local -a opts=(-n "$copies")
+  if [[ "$color" == "Оттенки серого (Gray)" ]]; then opts+=(-o ColorModel=Gray); fi
+
+  info "Отправляю '$file' ($copies шт., $color) на '$printer'..."
+  lp -d "$printer" "${opts[@]}" "$file"
+  info "Текущая очередь:"
+  lpstat -o "$printer" || true
+}
+
+do_cancel_with_printer() {
+  local printer="$1"
+  if [[ -z "$JOB" ]]; then
+    err "Укажите ID задания: tprint --cancel <job-id>"
+    exit 2
+  fi
+  local jobs
+  jobs="$(lpstat -o "$printer" 2>/dev/null || true)"
+  if [[ -z "$jobs" ]]; then
+    info "Активных заданий нет."
+    exit 0
+  fi
+  local job_line
+  job_line="$(printf '%s\n' "$jobs" | fzf --prompt="Какое задание отменить > " --height=40% --border)"
+  if [[ -z "$job_line" ]]; then exit 0; fi
+  local job_id="${job_line%% *}"
+  cancel "$job_id"
+  info "Отменено задание: $job_id"
+}
+
+case "$MODE" in
+  help)
+    usage
     exit 0
     ;;
-  "Открыть веб-панель принтера (IP)")
-    URI="$(lpstat -v "$PRINTER" 2>/dev/null || true)"
-    IP="$(printf '%s\n' "$URI" | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -n 1 || true)"
-    if [[ -n "$IP" ]]; then
-      echo "Открываю http://$IP ..."
-      xdg-open "http://$IP" >/dev/null 2>&1 &
-    else
-      echo "Не удалось вытащить IP из URI: $URI"
-    fi
+  status)
+    do_status
     exit 0
+    ;;
+  cancel)
+    do_cancel
+    exit 0
+    ;;
+  queue)
+    do_queue
+    exit 0
+    ;;
+  default|usb|net)
+    do_print
+    exit 0
+    ;;
+  *)
+    err "Неизвестный режим: $MODE"
+    usage >&2
+    exit 2
     ;;
 esac
-
-SEARCH_DIR="${1:-$HOME}"
-FILE="$(find "$SEARCH_DIR" -maxdepth 5 -type f \( -iname "*.pdf" -o -iname "*.txt" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \) 2>/dev/null | fzf --prompt="Файл > " --height=60% --border)"
-[[ -n "$FILE" ]] || exit 0
-
-COPIES="$(printf "1\n2\n3\n4\n5" | fzf --prompt="Копий > " --height=30% --border)"
-[[ -n "$COPIES" ]] || exit 0
-
-COLOR_MODE="$(printf "Авто / Цвет\nОттенки серого (Gray)" | fzf --prompt="Режим цвета > " --height=30% --border)"
-[[ -n "$COLOR_MODE" ]] || exit 0
-
-OPTS=(-n "$COPIES")
-if [[ "$COLOR_MODE" == "Оттенки серого (Gray)" ]]; then
-  OPTS+=(-o ColorModel=Gray)
-fi
-
-echo "Отправляю '$FILE' ($COPIES шт., $COLOR_MODE) на '$PRINTER'..."
-lp -d "$PRINTER" "${OPTS[@]}" "$FILE"
-echo "Текущая очередь:"
-lpstat -o "$PRINTER" || true

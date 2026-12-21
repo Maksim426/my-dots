@@ -168,11 +168,17 @@ create_bind(Vars.kbCommunicationWs, fn.toggle("communication"))
 create_bind(Vars.kbTodoWs, fn.toggle("todo"))
 
 -- Apps
+-- Bionic (AppImage, локальный запуск LLM)
+create_bind("SUPER + Space", hl.dsp.exec_cmd("/home/maksim/.local/bin/bionic-window"))
 create_bind(Vars.kbTerminal, hl.dsp.exec_cmd(Vars.terminal or "kitty"))
 create_bind(Vars.kbBrowser, hl.dsp.exec_cmd(Vars.browser or "firefox"))
 create_bind(Vars.kbEditor, hl.dsp.exec_cmd(Vars.editor or "zed"))
 create_bind(Vars.kbFileExplorer or "SUPER + E", hl.dsp.exec_cmd("thunar"))
 create_bind(Vars.kbAudioSettings, hl.dsp.exec_cmd(Vars.audioSettings))
+
+-- Hex dictation (push-to-talk): hold Alt+Space
+create_bind("ALT + Space", hl.dsp.exec_cmd("hex dictation start"))
+create_bind("ALT + Space", hl.dsp.exec_cmd("hex dictation stop"), release)
 
 -- Utilities
 create_bind(Vars.kbScreenshot, hl.dsp.exec_cmd("caelestia screenshot"), locked)

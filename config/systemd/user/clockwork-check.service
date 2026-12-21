@@ -1,0 +1,7 @@
+[Unit]
+Description=Clockwork — проверка состояния Linux
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/clockwork check -q
+Nice=10

@@ -51,6 +51,14 @@ cfg = root / 'config/opencode/opencode.jsonc'
 if cfg.exists():
     new = re.sub(r'("apiKey"\s*:\s*")[^"]*(")', r'\1__REDACTED__\2', cfg.read_text())
     cfg.write_text(new)
+
+# Ultimaker account tokens in Cura config
+for cura in root.glob('config/cura/*/cura.cfg'):
+    text = cura.read_text()
+    new = re.sub(r'("(?:access|refresh)_token"\s*:\s*")[^"]*(")', r'\1__REDACTED__\2', text)
+    if new != text:
+        cura.write_text(new)
+        print('  redacted:', cura)
 PY
 
 echo "==> Готово. Проверь изменения: git -C \"$REPO_DIR\" status"

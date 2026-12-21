@@ -159,11 +159,40 @@ tagged_rule(todo_app_tag, {
 tagged_rule(float_tag, { { class = "steam", title = "Friends List" } })
 tagged_rule(xwl_popup_tag, { { class = "steam", title = "" } })
 
+-- Wine explorer creates a blank 160x20 desktop/systray window that overlaps
+-- the Steam window as a white flickering rectangle. Keep it floating and
+-- fully transparent on the normal workspace (never use a special workspace:
+-- that breaks Caelestia's special-workspace toggles).
+hl.window_rule({
+    match = { class = "explorer\\.exe", title = "^$" },
+    float = true,
+    opacity = "0.0 override",
+    no_focus = true,
+    no_shadow = true,
+    no_blur = true,
+})
+
+-- OpenSteamTool «добавить игру» (GTK4)
+hl.window_rule({
+    match = { title = "OpenSteamTool — добавить игру" },
+    float = true,
+    center = true,
+    size = "500 330",
+})
+
 -- Ueberzugpp
 hl.window_rule({ match = { class = "ueberzugpp_.*" }, float = true, no_initial_focus = true })
 
 -- Autodesk Fusion 360
 hl.window_rule({ match = { class = "fusion360.exe", title = "Fusion360|(Marking Menu)" }, no_blur = true })
+
+-- OpenCode desktop (AppImage) — floating window on SUPER + Space
+hl.window_rule({
+    match  = { class = "ai\\.opencode\\.desktop" },
+    float  = true,
+    center = true,
+    size   = "1100 750",
+})
 
 -- Minecraft launcher consoles
 tagged_rule(float_tag, {

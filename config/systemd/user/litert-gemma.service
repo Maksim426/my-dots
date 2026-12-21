@@ -1,0 +1,12 @@
+[Unit]
+Description=LiteRT-LM local Gemma Gemini-compatible API server
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/litert-lm-venv/bin/litert-lm serve --api gemini --host 127.0.0.1 --port 9379
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

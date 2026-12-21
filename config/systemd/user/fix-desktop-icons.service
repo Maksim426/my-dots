@@ -1,5 +1,6 @@
 [Unit]
 Description=Fix desktop application icons for Caelestia Shell
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

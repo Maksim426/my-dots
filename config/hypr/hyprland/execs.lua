@@ -27,6 +27,9 @@ hl.on("hyprland.start", function()
 
     -- Start shell
     hl.exec_cmd("caelestia shell -d")
+
+    -- Enable idle inhibitor ("caffeine") once the shell IPC is ready
+    hl.exec_cmd("/home/maksim/.config/hypr/scripts/idle-inhibit.sh")
 end)
 
 -- Resizer listeners
@@ -48,4 +51,3 @@ end
 
 hl.on("window.title", apply_resizer_rules)
 hl.on("window.open", apply_resizer_rules)
-hl.exec_cmd("/home/maksim/.config/hypr/autolock.sh")

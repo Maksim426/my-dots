@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync app colours with the Caelestia scheme
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/caelestia-theme-sync
+
+[Install]
+WantedBy=default.target

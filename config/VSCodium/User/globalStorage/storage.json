@@ -1,13 +1,13 @@
 {
     "telemetry.sqmId": "",
     "telemetry.machineId": "d3cf5694d79fffbf952ebaa3a37cf5ad3f42ae17b0c532e2b3a573117dab0a3a",
-    "telemetry.devDeviceId": "a901e24d-185b-4a38-98e5-054b33b5c324",
+    "telemetry.devDeviceId": "8a54c2ff-97c8-487f-bdb2-639926174a84",
     "backupWorkspaces": {
         "workspaces": [],
         "folders": [],
         "emptyWindows": [
             {
-                "backupFolder": "1796550703692"
+                "backupFolder": "1797691072228"
             }
         ]
     },
@@ -15,10 +15,12 @@
     "profileAssociations": {
         "workspaces": {
             "file:///home/maksim/.var/app/net.millida.launcher/data/net.millida.launcher/minecraft/profiles/Createiaddony": "__default__profile__",
-            "file:///home/maksim/Downloads": "__default__profile__"
+            "file:///home/maksim/Downloads": "__default__profile__",
+            "file:///home/maksim/.cache/quickshell/crashes/dw5979qt": "__default__profile__",
+            "file:///run/media/maksim/Flash%20Disk/Changed_Special_Build_5497461": "__default__profile__"
         },
         "emptyWindows": {
-            "1796550703692": "__default__profile__"
+            "1797691072228": "__default__profile__"
         }
     },
     "theme": "vs-dark",
@@ -70,23 +72,31 @@
     },
     "windowsState": {
         "lastActiveWindow": {
-            "backupPath": "/home/maksim/.config/VSCodium/Backups/1796550703692",
+            "backupPath": "/home/maksim/.config/VSCodium/Backups/1797691072228",
             "uiState": {
                 "mode": 0,
-                "x": 10,
+                "x": 16,
                 "y": 10,
-                "width": 915,
-                "height": 580
+                "width": 584,
+                "height": 270
             }
         },
         "openedWindows": []
     },
     "windowSplashWorkspaceOverride": {
         "layoutInfo": {
-            "sideBarWidth": 227,
+            "sideBarWidth": 170,
             "auxiliaryBarWidth": 300,
             "workspaces": {
                 "be9cc46d1a5d04c2981752ef5d58d7ca": {
+                    "sideBarVisible": true,
+                    "auxiliaryBarVisible": false
+                },
+                "f15d7cd6629e81f07352f51a82be8cd3": {
+                    "sideBarVisible": true,
+                    "auxiliaryBarVisible": false
+                },
+                "dc91e41c82e00217f527c464ca5856bf": {
                     "sideBarVisible": true,
                     "auxiliaryBarVisible": false
                 }

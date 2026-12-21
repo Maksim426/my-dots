@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""gemma — чат с gemma4:12b в терминале.
+
+Думает только над сложными вопросами: для простых запросов thinking выключен.
+Использование:
+    gemma-chat              интерактивный чат
+    gemma-chat вопрос       разовый ответ
+    gemma-chat -t вопрос    принудительно включить размышления
+    gemma-chat -n вопрос    принудительно выключить размышления
+В чате: /clear, /think auto|on|off, /help, /bye
+"""
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+
+MODEL = os.environ.get("GEMMA_MODEL", "gemma4:12b")
+_host = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434").strip().rstrip("/")
+BASE = _host if _host.startswith(("http://", "https://")) else "http://" + _host
+
+SYSTEM = (
+    "Ты — Gemma, дружелюбный помощник в терминале. Отвечай по-русски, кратко и по делу. "
+    "На простые вопросы давай сразу готовый ответ, без рассуждений. "
+    "Подробно рассуждай только над действительно сложными задачами."
+)
+
+DIM = "\033[90m"
+RESET = "\033[0m"
+
+HARD = re.compile(
+    r"(?i)(докажи|доказать|выведи|вывести|реши|решить|посчитай|вычисли|"
+    r"уравнени|интеграл|производн|матриц|вероятност|"
+    r"алгоритм|оптимиз|рефактор|дебаг|debug|найди ошибку|исправь|"
+    r"архитектур|спроект|пошагов|"
+    r"напиши (функцию|класс|скрипт|программу|код|запрос)|"
+    r"код|программ|ошибк|баг|тест|regex|sql|api|"
+    r"подумай|тщательно|подробно разбер)"
+)
+
+
+def is_hard(text: str) -> bool:
+    t = text.strip()
+    if len(t) > 350:
+        return True
+    if t.count("\n") >= 5:
+        return True
+    if "```" in t:
+        return True
+    return bool(HARD.search(t))
+
+
+def chat_stream(messages, think):
+    body = json.dumps(
+        {"model": MODEL, "messages": messages, "stream": True, "think": think},
+        ensure_ascii=False,
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        BASE + "/api/chat",
+        data=body,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=900) as resp:
+        for raw in resp:
+            raw = raw.strip()
+            if not raw:
+                continue
+            obj = json.loads(raw)
+            msg = obj.get("message") or {}
+            yield msg.get("thinking") or "", msg.get("content") or ""
+            if obj.get("done"):
+                break
+
+
+def run_turn(messages, think, show_think):
+    answer = []
+    thinking_open = False
+    answer_started = False
+    try:
+        for thinking, content in chat_stream(messages, think):
+            if thinking and show_think:
+                if not thinking_open:
+                    sys.stdout.write(DIM)
+                    thinking_open = True
+                sys.stdout.write(thinking)
+            if content:
+                if thinking_open:
+                    sys.stdout.write(RESET + "\n")
+                    thinking_open = False
+                answer_started = True
+                sys.stdout.write(content)
+            sys.stdout.flush()
+    except KeyboardInterrupt:
+        sys.stdout.write(RESET + "\n[прервано]\n")
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")
+        sys.stdout.write(f"{RESET}\n[ошибка API {e.code}] {detail}\n")
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+        sys.stdout.write(
+            f"{RESET}\n[нет связи с Ollama: {e}]\n"
+            "Запусти сервер: sudo systemctl start ollama\n"
+        )
+    finally:
+        if thinking_open:
+            sys.stdout.write(RESET)
+        if answer_started:
+            sys.stdout.write("\n")
+    return "".join(answer)
+
+
+def trim_history(messages, limit=25):
+    while len(messages) > limit:
+        del messages[1:3]
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+    argv = sys.argv[1:]
+    force = None  # None = авто, True/False = принудительно
+    words = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("-t", "--think"):
+            force = True
+        elif a in ("-n", "--no-think", "--nothink"):
+            force = False
+        elif a in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        else:
+            words.append(a)
+        i += 1
+
+    prompt = " ".join(words).strip()
+    messages = [{"role": "system", "content": SYSTEM}]
+
+    # Разовый вопрос
+    if prompt:
+        think = force if force is not None else is_hard(prompt)
+        messages.append({"role": "user", "content": prompt})
+        run_turn(messages, think, show_think=(think and force is not False))
+        return 0
+
+    # Интерактивный чат
+    mode = "auto"
+    print(f"Gemma ({MODEL}). /help — команды, /bye — выход.")
+    while True:
+        try:
+            text = input("\nты ❯ ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if not text:
+            continue
+        low = text.lower()
+        if low in ("/bye", "/exit", "/quit", "выход"):
+            break
+        if low == "/help":
+            print(__doc__.strip())
+            continue
+        if low == "/clear":
+            messages = [{"role": "system", "content": SYSTEM}]
+            print("[контекст очищен]")
+            continue
+        if low.startswith("/think"):
+            arg = low.split(maxsplit=1)[1] if " " in low else "auto"
+            if arg in ("on", "true", "1"):
+                mode, force = "on", True
+            elif arg in ("off", "false", "0"):
+                mode, force = "off", False
+            else:
+                mode, force = "auto", None
+            print(f"[режим размышлений: {mode}]")
+            continue
+
+        think = force if force is not None else is_hard(text)
+        messages.append({"role": "user", "content": text})
+        print()
+        answer = run_turn(messages, think, show_think=think)
+        if answer:
+            messages.append({"role": "assistant", "content": answer})
+        else:
+            messages.pop()
+        trim_history(messages)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

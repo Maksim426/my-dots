@@ -5,7 +5,6 @@ After=ollama.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/ollama run qwen2.5-coder:7b "ready"
-User=%i
 Environment="PATH=/usr/bin"
 
 [Install]

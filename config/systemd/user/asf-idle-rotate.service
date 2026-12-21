@@ -1,0 +1,7 @@
+[Unit]
+Description=Rotate ArchiSteamFarm GamesPlayedWhileIdle through all owned games
+After=asf.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/maksim/ASF/data/idle-rotate.py

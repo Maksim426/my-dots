@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep Drunken Goddess Reflux on low settings for Intel iGPU
+
+[Service]
+Type=simple
+ExecStart=/home/maksim/.local/bin/game-perf-tune --watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

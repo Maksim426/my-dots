@@ -3,7 +3,7 @@
 	"windowIds": [
 		"3357e887-3dad-4966-b2b7-3c3b4c14a097"
 	],
-	"backgroundColor": "#121212",
+	"backgroundColor": "rgb(8, 8, 8)",
 	"backgroundNoticeShown": true,
 	"pinchZoomEnabled": false
 }

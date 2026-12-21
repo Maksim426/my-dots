@@ -4,6 +4,24 @@
             "enabled": true
         }
     },
+    "background": {
+        "desktopClock": {
+            "background": {
+                "blur": false,
+                "enabled": true
+            },
+            "enabled": true,
+            "invertColors": false,
+            "shadow": {
+                "enabled": true
+            }
+        },
+        "visualiser": {
+            "blur": true,
+            "enabled": true
+        },
+        "wallpaperEnabled": true
+    },
     "bar": {
         "workspaces": {
             "activeTrail": true,
@@ -26,11 +44,22 @@
     "launcher": {
         "actionPrefix": ">",
         "enableDangerousActions": true,
+        "favouriteApps": [
+            "firefox",
+            "Happ",
+            "net.millida.launcher",
+            "steam"
+        ],
         "useFuzzy": {
             "actions": true,
             "apps": false
         },
         "vimKeybinds": false
+    },
+    "lock": {
+        "enableFprint": false,
+        "maxFprintTries": 9,
+        "useWallpaper": true
     },
     "services": {
         "clockFormat": "Auto",
@@ -38,6 +67,9 @@
         "smartScheme": true,
         "visualiserBars": 60,
         "weatherUnits": "Celsius"
+    },
+    "session": {
+        "vimKeybinds": false
     },
     "sidebar": {
         "dragThreshold": 80

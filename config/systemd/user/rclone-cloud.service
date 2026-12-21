@@ -1,0 +1,33 @@
+[Unit]
+Description=Rclone mount Google Drive -> ~/Cloud
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/mkdir -p %h/Cloud %h/.cache/rclone/vfs
+ExecStart=/usr/bin/rclone mount gdrive: %h/Cloud \
+  --vfs-cache-mode full \
+  --vfs-cache-max-size 10G \
+  --vfs-cache-max-age 72h \
+  --cache-dir %h/.cache/rclone/vfs \
+  --dir-cache-time 24h \
+  --attr-timeout 24h \
+  --poll-interval 15s \
+  --vfs-read-chunk-size 32M \
+  --vfs-read-chunk-size-limit 256M \
+  --buffer-size 32M \
+  --drive-chunk-size 64M \
+  --tpslimit 20 \
+  --tpslimit-burst 100 \
+  --drive-skip-gdocs \
+  --contimeout 30s \
+  --timeout 5m \
+  --umask 002 \
+  --log-level INFO
+ExecStop=/usr/bin/fusermount3 -uz %h/Cloud
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

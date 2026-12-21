@@ -1,0 +1,5 @@
+{
+    "wallpaper": {
+        "postHook": "/home/maksim/.config/caelestia/wallpaper-hook.sh"
+    }
+}

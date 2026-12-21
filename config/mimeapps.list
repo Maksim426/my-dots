@@ -15,3 +15,4 @@ x-scheme-handler/githubstore=github-store-deeplink.desktop
 [Added Associations]
 application/vnd.openxmlformats-officedocument.presentationml.presentation=chrome-kefjledonklijopmnomlcbpllchaibag-Default.desktop;
 text/x-python=codium.desktop;jetbrains-pycharm-99a1e187-f949-4209-b1af-8aed5aaad87b.desktop;
+inode/directory=org.kde.ark.desktop;

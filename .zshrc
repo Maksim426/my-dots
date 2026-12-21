@@ -14,17 +14,6 @@ source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zs
 # Стильный монохромный промпт с Caelestia и Fastfetch
 autoload -U colors && colors
 
-# Вывод баннера Caelestia при запуске терминала
-if [[ -o interactive ]]; then
-    echo -e "\033[1;37m"
-    echo "    ______            __          __  _          "
-    echo "   / ____/___ _____  / /__  _____/ /_(_)___      "
-    echo "  / /   / __ \`/ _ \/ / _ \/ ___/ __/ / __ \     "
-    echo " / /___/ /_/ /  __/ /  __(__   ) /_/ / /_/ /     "
-    echo " \____/\__,_/\___/_/\___/____/\__/_/\__,_/      "
-    echo -e "\033[0m"
-fi
-
 # Внешний вид строки ввода (Prompt)
 PROMPT=$'\n%F{#ffffff}╭─ %F{#888888}Caelestia %F{#ffffff}in %F{#aaaaaa}%~\n%F{#ffffff}╰─❯ %f '
 
@@ -181,13 +170,16 @@ alias terminal='ai'
 alias Terminal='ai'
 alias терминал='ai'
 alias Терминал='ai'
-export GEMINI_API_KEY="__REDACTED__"
+[ -f "$HOME/.gemini_key" ] && export GEMINI_API_KEY="$(cat "$HOME/.gemini_key")"
 
 # Кибернетический DevOps-цех
-alias агент='oi'
-alias Агент='oi'
-alias agent='oi'
-alias Agent='oi'
+# agent/агент — OpenCode без интерфейса (headless), см. `agent --help`
+alias agent="$HOME/.local/bin/agent"
+alias Agent="$HOME/.local/bin/agent"
+alias агент="$HOME/.local/bin/agent"
+alias Агент="$HOME/.local/bin/agent"
+# старый локальный агент остался доступен как agent-local / oi
+alias agent-local='oi'
 alias кибер='oi'
 alias oi="~/.venvs/interpreter/bin/python ~/agent.py"
 
@@ -212,8 +204,42 @@ fi
 export PATH="$HOME/bin:$PATH"
 
 alias android="/home/maksim/.local/bin/scrcpy-connect --auto"
+alias opencode-api="$HOME/.local/bin/opencode-api"
+alias Opencode-Api="$HOME/.local/bin/opencode-api"
+alias opencode-key="$HOME/.local/bin/opencode-api"
 alias gemini='gemini --model gemini-4-hydrogen'
 alias gemini='gemini --model gemini-4-hydrogen'
 export GEMINI_MODEL="gemini-4-hydrogen"
 alias gemini='gemini --model gemini-4-hydrogen'
 alias Gemini='gemini --model gemini-4-hydrogen'
+
+# --- Android SDK (без Android Studio) ---
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+alias emu='edge-gallery-launch.sh'
+alias emu-stop='edge-gallery-launch.sh --stop'
+# Зеркало Google для sdkmanager (dl.google.com из РФ отдаёт 404):
+# export SDK_TEST_BASE_URL="https://mirrors.cloud.tencent.com/AndroidSDK/"
+
+# Режим окон: по умолчанию сетка (tile), float переключает все окна в плавающие
+alias float='wm-mode float'
+alias tile='wm-mode tile'
+alias wm-toggle='wm-mode toggle'
+
+# --- Gemma 4 12B: стандартный интерфейс ollama ---
+gemma() { ollama run gemma4:12b "$@"; }
+alias Gemma='gemma'
+alias terminal='gemma'
+alias Terminal='gemma'
+alias терминал='gemma'
+alias Терминал='gemma'
+alias н='gemma'
+alias Н='gemma'
+alias n='gemma'
+alias N='gemma'
+alias ии='gemma'
+alias ИИ='gemma'
+alias ai='gemma'
+alias AI='gemma'
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$PATH:$HOME/.dotnet"
