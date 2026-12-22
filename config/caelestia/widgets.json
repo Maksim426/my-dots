@@ -1,6 +1,6 @@
 {
   "weather": {
-    "enabled": true,
+    "enabled": false,
     "position": "bottom-left"
   },
   "resources": {
@@ -8,15 +8,15 @@
     "position": "top-right"
   },
   "media": {
-    "enabled": true,
+    "enabled": false,
     "position": "bottom-center"
   },
   "calendar": {
-    "enabled": true,
+    "enabled": false,
     "position": "middle-left"
   },
   "battery": {
-    "enabled": true,
+    "enabled": false,
     "position": "top-left"
   }
 }
