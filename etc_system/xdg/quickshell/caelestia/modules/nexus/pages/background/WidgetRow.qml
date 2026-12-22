@@ -35,10 +35,19 @@ ColumnLayout {
     spacing: Tokens.spacing.extraSmall / 2
 
     ToggleRow {
+        id: toggleRow
+
         first: true
         text: root.widgetName
         checked: root.widgetEnabled
         onToggled: root.enabledToggled(checked)
+    }
+
+    Binding {
+        target: toggleRow
+        property: "checked"
+        value: root.widgetEnabled
+        restoreMode: Binding.RestoreBindingOrValue
     }
 
     SelectRow {

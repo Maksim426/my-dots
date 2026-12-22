@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Window modes for Hyprland app windows.
+
+Commands:
+  wm-mode tile|float|fullscreen   set default mode and apply to active window
+  wm-mode toggle                  toggle active window between tiled and floating
+  wm-mode center|close            act on the active window
+  wm-mode set-default <mode>      set default mode for new windows
+  wm-mode active <mode>           apply a mode only to the active window
+  wm-mode apply <address>         apply the default mode to a window (used on window.open)
+  wm-mode layout <dwindle|master> set tiling layout and remember it
+  wm-mode layout-apply            apply remembered tiling layout (used at startup)
+  wm-mode status                  print JSON status
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path.home() / ".config" / "hypr" / "window-mode"
+LAYOUT_FILE = Path.home() / ".config" / "hypr" / "window-layout"
+MODES = ("tile", "float", "fullscreen")
+LAYOUTS = ("dwindle", "master")
+
+
+def hypr(*args: str) -> str:
+    try:
+        out = subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=3)
+        return out.stdout.strip()
+    except Exception:
+        return ""
+
+
+def hypr_json(*args: str):
+    try:
+        return json.loads(hypr(*args) or "null")
+    except Exception:
+        return None
+
+
+def dispatch(expr: str) -> None:
+    subprocess.run(["hyprctl", "dispatch", expr], capture_output=True, text=True, timeout=3)
+
+
+def active_window() -> dict:
+    return hypr_json("activewindow") or {}
+
+
+def clients() -> list:
+    data = hypr_json("clients")
+    return data if isinstance(data, list) else []
+
+
+def monitors() -> list:
+    data = hypr_json("monitors")
+    return data if isinstance(data, list) else []
+
+
+def win_by_addr(addr: str | None) -> dict:
+    if not addr:
+        return active_window()
+    for c in clients():
+        if c.get("address") == addr:
+            return c
+    return {}
+
+
+def read_mode() -> str:
+    try:
+        m = CONFIG.read_text().strip().lower()
+        if m in MODES:
+            return m
+    except FileNotFoundError:
+        pass
+    return "tile"
+
+
+def write_mode(mode: str) -> None:
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(mode + "\n")
+
+
+def read_layout() -> str:
+    try:
+        l = LAYOUT_FILE.read_text().strip().lower()
+        if l in LAYOUTS:
+            return l
+    except FileNotFoundError:
+        pass
+    return "dwindle"
+
+
+def write_layout(layout: str) -> None:
+    LAYOUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    LAYOUT_FILE.write_text(layout + "\n")
+
+
+def set_layout(layout: str) -> None:
+    write_layout(layout)
+    hypr("keyword", "general:layout", layout)
+
+
+def apply_window(addr: str | None, mode: str, resize_float: bool = True) -> None:
+    c = win_by_addr(addr)
+    a = c.get("address")
+    if not a:
+        return
+    w = f"address:{a}"
+    floating = bool(c.get("floating"))
+    fs = int(c.get("fullscreen") or 0)
+    if mode == "tile":
+        if fs:
+            dispatch(f'hl.dsp.window.fullscreen({{ window = "{w}" }})')
+        if floating:
+            dispatch(f'hl.dsp.window.float({{ window = "{w}" }})')
+    elif mode == "float":
+        if fs:
+            dispatch(f'hl.dsp.window.fullscreen({{ window = "{w}" }})')
+        if not floating:
+            dispatch(f'hl.dsp.window.float({{ window = "{w}" }})')
+        if resize_float:
+            mons = monitors()
+            mon = next((m for m in mons if m.get("id") == c.get("monitor")), mons[0] if mons else None)
+            if mon:
+                x = int(mon.get("width", 1920) * 0.7)
+                y = int(mon.get("height", 1080) * 0.7)
+                dispatch(f'hl.dsp.window.resize({{ window = "{w}", x = {x}, y = {y}, relative = false }})')
+            dispatch(f'hl.dsp.window.center({{ window = "{w}" }})')
+    elif mode == "fullscreen":
+        if fs == 0:
+            dispatch(f'hl.dsp.window.fullscreen({{ window = "{w}" }})')
+
+
+def status() -> dict:
+    c = active_window()
+    return {
+        "default": read_mode(),
+        "layout": read_layout(),
+        "active": {
+            "address": c.get("address", ""),
+            "class": c.get("class", ""),
+            "title": c.get("title", ""),
+            "floating": bool(c.get("floating")),
+            "fullscreen": int(c.get("fullscreen") or 0),
+            "mode": "fullscreen" if int(c.get("fullscreen") or 0) > 0 else ("float" if c.get("floating") else "tile"),
+        },
+    }
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    cmd = args[0] if args else "status"
+
+    if cmd in MODES:
+        write_mode(cmd)
+        apply_window(None, cmd)
+    elif cmd == "toggle":
+        c = active_window()
+        if c.get("address"):
+            target = "tile" if c.get("floating") else "float"
+            write_mode(target)
+            apply_window(None, target)
+    elif cmd == "set-default" and len(args) >= 2 and args[1] in MODES:
+        write_mode(args[1])
+    elif cmd == "active" and len(args) >= 2 and args[1] in MODES:
+        mode = args[1]
+        c = active_window()
+        if mode == "fullscreen" and int(c.get("fullscreen") or 0) > 0 and c.get("address"):
+            dispatch(f'hl.dsp.window.fullscreen({{ window = "address:{c["address"]}" }})')
+        else:
+            apply_window(None, mode)
+    elif cmd == "apply" and len(args) >= 2:
+        apply_window(args[1], read_mode())
+    elif cmd == "center":
+        c = active_window()
+        if c.get("address"):
+            if not c.get("floating"):
+                dispatch(f'hl.dsp.window.float({{ window = "address:{c["address"]}" }})')
+            dispatch(f'hl.dsp.window.center({{ window = "address:{c["address"]}" }})')
+    elif cmd == "close":
+        c = active_window()
+        if c.get("address"):
+            dispatch(f'hl.dsp.window.close({{ window = "address:{c["address"]}" }})')
+    elif cmd == "layout" and len(args) >= 2 and args[1] in LAYOUTS:
+        set_layout(args[1])
+    elif cmd == "layout-apply":
+        hypr("keyword", "general:layout", read_layout())
+    elif cmd == "get":
+        print(read_mode())
+    elif cmd == "status":
+        print(json.dumps(status(), ensure_ascii=False))
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

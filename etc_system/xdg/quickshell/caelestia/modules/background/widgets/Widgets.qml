@@ -39,6 +39,8 @@ Item {
             }
         }
 
+        onFileChanged: reload()
+
         onLoadFailed: err => {
             root.widgetConfig = root.defaults;
         }

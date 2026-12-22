@@ -64,3 +64,8 @@ end)
 
 -- Настройки Caelestia (Nexus) по Super+I
 hl.bind("SUPER + I", hl.dsp.exec_cmd("caelestia shell nexus open"))
+
+-- При старте сессии применить сохранённый режим раскладки окон (dwindle/master)
+hl.on("hyprland.start", function()
+    hl.exec_cmd("/home/maksim/.local/bin/wm-mode layout-apply")
+end)

@@ -107,6 +107,12 @@ QtObject {
             category: "shell"
         },
         {
+            label: Tr.tr("Window modes"),
+            icon: "view_in_ar",
+            description: Tr.tr("Tiling, floating, fullscreen"),
+            category: "shell"
+        },
+        {
             label: Tr.tr("Apps"),
             icon: "apps",
             description: Tr.tr("Default apps, favourites, hidden apps"),

@@ -25,6 +25,7 @@ import qs.modules.nexus.pages.wallandstyle
 import qs.modules.nexus.pages.panels.taskbar
 import qs.modules.nexus.pages.updates
 import qs.modules.nexus.pages.plugins
+import qs.modules.nexus.pages.windowmodes
 
 QtObject {
     id: root
@@ -215,6 +216,14 @@ QtObject {
                 }
                 Component {
                     BarClock {}
+                }
+            }
+        },
+        Component {
+            // Window modes
+            StackPage {
+                Component {
+                    WindowModesPage {}
                 }
             }
         },
