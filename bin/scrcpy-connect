@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+
+UNLOCK_BIN="/home/maksim/.local/bin/adb-unlock-taps.sh"
+UNLOCK_LOG="/tmp/scrcpy-unlock.log"
+
+pick_infinix_serial() {
+  local preferred="${1:-}" serial
+
+  if [[ -n "$preferred" ]]; then
+    adb connect "$preferred" >/dev/null 2>&1 || true
+    serial=$(adb devices -l 2>/dev/null | awk -v s="$preferred" '$1 == s && $2 == "device" && $0 ~ /model:Infinix_X6873/ {print $1; exit}')
+    if [[ -n "$serial" ]]; then
+      printf '%s\n' "$serial"
+      return 0
+    fi
+  fi
+
+  serial=$(adb devices -l 2>/dev/null | awk '$2 == "device" && $0 ~ /model:Infinix_X6873/ {print $1; exit}')
+  if [[ -n "$serial" ]]; then
+    printf '%s\n' "$serial"
+    return 0
+  fi
+
+  return 1
+}
+
+run_unlock_if_infinix() {
+  local candidate="${1:-}" dev="" i
+
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    dev=$(pick_infinix_serial "$candidate" || true)
+    if [[ -n "$dev" ]] && adb -s "$dev" shell true >/dev/null 2>&1; then
+      break
+    fi
+    dev=""
+    sleep 0.5
+  done
+
+  {
+    echo "=== $(date '+%F %T') candidate=${candidate:-none} picked=${dev:-none} ==="
+    if [[ -z "${dev:-}" ]]; then
+      echo "Устройство Infinix_X6873 не ответило по ADB."
+      adb devices -l 2>&1 || true
+      return 0
+    fi
+    "$UNLOCK_BIN" "$dev" || true
+  } >> "$UNLOCK_LOG" 2>&1
+}
+
+find_phone_target() {
+  adb start-server >/dev/null 2>&1
+  adb reconnect offline >/dev/null 2>&1 || true
+
+  local try addr mdns_list active
+  for try in 1 2 3 4 5 6 7 8; do
+    mdns_list=$(adb mdns services 2>/dev/null | awk '/_adb-tls-connect\._tcp/ {print $NF}')
+    while read -r addr; do
+      [[ -n "$addr" ]] || continue
+      adb connect "$addr" >/dev/null 2>&1 || true
+    done <<< "$mdns_list"
+
+    active=$(adb devices | awk 'NR>1 && $2=="device" && $1 ~ /:/ {print $1; exit}')
+    if [[ -n "$active" ]]; then
+      printf '%s\n' "$active"
+      return 0
+    fi
+
+    if [[ -n "$mdns_list" ]]; then
+      printf '%s\n' "$(printf '%s\n' "$mdns_list" | head -n 1)"
+      return 0
+    fi
+
+    sleep 0.7
+  done
+
+  return 1
+}
+
+if [[ "${1:-}" == "--auto" || "${1:-}" == "auto" ]]; then
+  TARGET=$(find_phone_target || true)
+  if [[ -z "${TARGET:-}" ]]; then
+    notify-send "scrcpy" "Телефон не найден в сети. Проверь Wi-Fi и беспроводную отладку." 2>/dev/null || true
+    exit 1
+  fi
+  adb connect "$TARGET" >/dev/null 2>&1 || true
+  exec ~/.local/bin/android-devices mirror-serial "$TARGET"
+fi
+
+set -e
+
+CONFIG_FILE="$HOME/.config/scrcpy_hosts"
+mkdir -p "$(dirname "$CONFIG_FILE")"
+touch "$CONFIG_FILE"
+
+get_hotspot_ip() {
+    ip route | grep default | awk '{print $3}' | head -n 1
+}
+
+echo "================ SCRCPY MANAGER ================"
+echo "1) По проводу (USB)"
+echo "2) Перевести подключенный по USB телефон в Wi-Fi режим (tcpip)"
+echo "3) Подключиться к телефону-модему (шлюз текущей сети)"
+echo "4) Подключиться к сохраненному Wi-Fi IP"
+echo "5) Ввести новый IP вручную"
+echo "6) Сопряжение по коду (Android 11+ Pair)"
+echo "7) Выбрать из уже подключенных adb-устройств"
+echo "================================================"
+
+read -rp "Выберите вариант [1-7]: " choice
+
+SERIAL_ARG=""
+TARGET_DEV=""
+PROFILE=""
+
+case "$choice" in
+    1)
+        USB_DEVICE=$(adb devices | awk 'NR>1 && $2=="device" && $1 !~ /:/ {print $1}' | head -n 1)
+        if [ -z "$USB_DEVICE" ]; then
+            echo "Ошибка: USB-устройство не найдено. Проверьте кабель и отладку по USB."
+            exit 1
+        fi
+        SERIAL_ARG="-s $USB_DEVICE"
+        TARGET_DEV="$USB_DEVICE"
+        PROFILE="max"
+        ;;
+    2)
+        echo "Переводим USB-устройство на порт 5555..."
+        adb tcpip 5555
+        echo "Готово! Теперь можно отключить провод и подключаться по Wi-Fi."
+        exit 0
+        ;;
+    3)
+        HOTSPOT_IP=$(get_hotspot_ip)
+        if [ -z "$HOTSPOT_IP" ]; then
+            echo "Не удалось определить адрес шлюза точки доступа."
+            exit 1
+        fi
+        read -rp "Порт на $HOTSPOT_IP [5555]: " PORT
+        PORT=${PORT:-5555}
+        TARGET="$HOTSPOT_IP:$PORT"
+        adb connect "$TARGET"
+        SERIAL_ARG="-s $TARGET"
+        TARGET_DEV="$TARGET"
+        ;;
+    4)
+        if [ ! -s "$CONFIG_FILE" ]; then
+            echo "Список сохраненных адресов пуст."
+            exit 1
+        fi
+        TARGET=$(fzf --prompt="Выберите устройство: " < "$CONFIG_FILE")
+        adb connect "$TARGET"
+        SERIAL_ARG="-s $TARGET"
+        TARGET_DEV="$TARGET"
+        ;;
+    5)
+        read -rp "Введите IP[:PORT] (например, 192.168.43.1:5555): " TARGET
+        [[ "$TARGET" != *":"* ]] && TARGET="$TARGET:5555"
+        if ! grep -Fxq "$TARGET" "$CONFIG_FILE"; then
+            echo "$TARGET" >> "$CONFIG_FILE"
+        fi
+        adb connect "$TARGET"
+        SERIAL_ARG="-s $TARGET"
+        TARGET_DEV="$TARGET"
+        ;;
+    6)
+        read -rp "IP:PORT для сопряжения: " PAIR_ADDR
+        read -rp "Код сопряжения: " PAIR_CODE
+        adb pair "$PAIR_ADDR" "$PAIR_CODE"
+        read -rp "Рабочий IP:PORT для подключения: " TARGET
+        echo "$TARGET" >> "$CONFIG_FILE"
+        adb connect "$TARGET"
+        SERIAL_ARG="-s $TARGET"
+        TARGET_DEV="$TARGET"
+        ;;
+    7)
+        TARGET=$(adb devices | awk 'NR>1 && $2=="device" {print $1}' | fzf --prompt="Выберите устройство: ")
+        SERIAL_ARG="-s $TARGET"
+        TARGET_DEV="$TARGET"
+        ;;
+    *)
+        echo "Неверный ввод."
+        exit 1
+        ;;
+esac
+
+if [ -z "$PROFILE" ]; then
+    echo "------------------------------------------------"
+    echo "Выберите режим трансляции:"
+    echo "1) Быстрый Wi-Fi (H.265, 1024px, 4 Mbps, без звука, гасить экран)"
+    echo "2) Стандартный (H.264, со звуком)"
+    echo "3) Максимальное качество (для кабеля или 5GHz Wi-Fi)"
+    read -rp "Режим [1-3, по умолчанию 1]: " prof_choice
+    prof_choice=${prof_choice:-1}
+else
+    prof_choice="3"
+fi
+
+case "$prof_choice" in
+    1)
+        PARAMS="--video-codec=h265 -m 1024 -b 4M -S"
+        ;;
+    2)
+        PARAMS="-b 6M -m 1280"
+        ;;
+    3)
+        PARAMS="-b 16M"
+        ;;
+esac
+
+if [[ -n "${TARGET_DEV:-}" ]]; then
+  ~/.local/bin/android-devices unlock-device "$TARGET_DEV" >/dev/null 2>&1 || true
+fi
+echo "Запуск scrcpy $SERIAL_ARG $PARAMS..."
+~/.local/bin/scrcpy-autorotate scrcpy $SERIAL_ARG $PARAMS

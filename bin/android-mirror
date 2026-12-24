@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Android Mirror: автоматически находит телефон, подключается, разблокирует и запускает scrcpy.
+# С аргументом --menu открывает текстовое меню профилей (mirror-menu).
+set -uo pipefail
+
+HELPER="$HOME/.local/bin/android-devices"
+MENU="$HOME/.local/bin/mirror-menu"
+
+open_menu() {
+  if command -v foot >/dev/null 2>&1; then
+    exec foot -T "Android Mirror" -e "$MENU"
+  elif command -v kitty >/dev/null 2>&1; then
+    exec kitty --title "Android Mirror" -e "$MENU"
+  elif command -v alacritty >/dev/null 2>&1; then
+    exec alacritty -T "Android Mirror" -e "$MENU"
+  elif command -v xterm >/dev/null 2>&1; then
+    exec xterm -T "Android Mirror" -e "$MENU"
+  else
+    exec "$MENU"
+  fi
+}
+
+if [[ "${1:-}" == "--menu" ]]; then
+  open_menu
+fi
+
+# 1) Уже подключённое ADB-устройство (USB или Wi-Fi)
+target=$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1; exit}')
+
+# 2) Иначе ищем по mDNS через helper (и подключаемся)
+if [[ -z "${target:-}" ]]; then
+  target=$("$HELPER" scan 2>/dev/null | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+for dev in d.get("adbDevices") or []:
+    if dev.get("state") == "device":
+        print(dev["serial"]); sys.exit(0)
+for m in d.get("mdns") or []:
+    if m.get("kind", "connect") == "connect":
+        print(m["addr"]); sys.exit(0)
+' 2>/dev/null)
+fi
+
+if [[ -z "${target:-}" ]]; then
+  notify-send "Android Mirror" "Телефон не найден. Включи Wi-Fi и беспроводную отладку." 2>/dev/null || true
+  exit 1
+fi
+
+exec "$HELPER" mirror-serial "$target"

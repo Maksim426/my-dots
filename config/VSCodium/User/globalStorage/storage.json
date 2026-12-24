@@ -7,7 +7,7 @@
         "folders": [],
         "emptyWindows": [
             {
-                "backupFolder": "1797691072228"
+                "backupFolder": "1798040741262"
             }
         ]
     },
@@ -20,7 +20,7 @@
             "file:///run/media/maksim/Flash%20Disk/Changed_Special_Build_5497461": "__default__profile__"
         },
         "emptyWindows": {
-            "1797691072228": "__default__profile__"
+            "1798040741262": "__default__profile__"
         }
     },
     "theme": "vs-dark",
@@ -72,13 +72,13 @@
     },
     "windowsState": {
         "lastActiveWindow": {
-            "backupPath": "/home/maksim/.config/VSCodium/Backups/1797691072228",
+            "backupPath": "/home/maksim/.config/VSCodium/Backups/1798040741262",
             "uiState": {
                 "mode": 0,
                 "x": 16,
                 "y": 10,
-                "width": 584,
-                "height": 270
+                "width": 905,
+                "height": 1140
             }
         },
         "openedWindows": []

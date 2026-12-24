@@ -173,8 +173,8 @@ def main() -> int:
             apply_window(None, mode)
     elif cmd == "apply" and len(args) >= 2:
         c = win_by_addr(args[1])
-        # Shell-окна (Nexus/попауты Quickshell) всегда плавающие — не трогаем их
-        if c.get("class") not in ("org.quickshell", "quickshell"):
+        # Shell-окна (Nexus/попауты Quickshell) и зеркало Android (scrcpy) всегда плавающие — не трогаем их
+        if c.get("class") not in ("org.quickshell", "quickshell", "scrcpy"):
             apply_window(args[1], read_mode())
     elif cmd == "center":
         c = active_window()

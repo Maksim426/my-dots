@@ -106,7 +106,7 @@ return {
     kbSpecialWs                = "SUPER + S",
     kbSystemMonitorWs          = "CTRL + SHIFT + Escape",
     kbMusicWs                  = "SUPER + M",
-    kbCommunicationWs          = "SUPER + D",
+    kbCommunicationWs          = "SUPER + SHIFT + D",
     kbTodoWs                   = "SUPER + R",
 
     -- Apps

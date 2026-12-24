@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync new icons into grayscale theme Mono-Generated
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/maksim/.local/bin/mono-icons sync --quiet
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=300

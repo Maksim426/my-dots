@@ -48,8 +48,12 @@
             "firefox",
             "Happ",
             "net.millida.launcher",
-            "steam"
+            "steam",
+            "antigravity_antigravity",
+            "opencode",
+            "google-chrome"
         ],
+        "hiddenApps": [],
         "useFuzzy": {
             "actions": true,
             "apps": false

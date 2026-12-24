@@ -1,0 +1,683 @@
+#!/usr/bin/env python3
+"""Управление Android-устройствами, ADB-профилями и зеркалированием scrcpy.
+
+Профили хранятся в ~/.config/mirror-menu/devices.conf в совместимом формате:
+NAME|TARGET|CONN(usb|tcp)|AUDIO(on|off)|QUALITY(high|med|low)|UNLOCK|SECRET
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or (HOME / ".config")) / "mirror-menu" / "devices.conf"
+SCRCPY_WRAPPER = HOME / ".local" / "bin" / "scrcpy-autorotate"
+LOG = Path("/tmp/android-mirror.log")
+
+HEADER = """# Формат профиля: NAME|SERIAL_OR_ADDR|CONN_TYPE(usb|tcp)|AUDIO(on|off)|QUALITY(high|med|low)|UNLOCK_MODE(none|manual|preset|swipe-pin|taps-pin|cmd)|UNLOCK_SECRET
+# target=auto означает автопоиск устройства по mDNS (Wi-Fi).
+"""
+
+UNLOCK_MODES = ("none", "manual", "preset", "text", "swipe-pin", "taps-pin", "cmd")
+
+
+def run(cmd: list[str], timeout: float = 5.0, **kw):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **kw)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        class R:
+            returncode = 1
+            stdout = ""
+            stderr = str(e)
+        return R()
+
+
+def adb(args: list[str], timeout: float = 5.0):
+    return run(["adb"] + args, timeout=timeout)
+
+
+def clean_field(v) -> str:
+    return str(v or "").replace("|", "/").replace("\r", " ").replace("\n", " ").strip()
+
+
+def load_profiles() -> list[dict]:
+    profiles = []
+    if not CONF.exists():
+        return profiles
+    try:
+        lines = CONF.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return profiles
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = line.split("|")
+        if len(parts) < 2:
+            continue
+        while len(parts) < 7:
+            parts.append("")
+        name, target, conn, audio, quality, unlock, secret = parts[:7]
+        if not name.strip():
+            continue
+        profiles.append({
+            "name": name.strip(),
+            "target": target.strip(),
+            "conn": (conn.strip() or ("tcp" if ":" in target else "usb")).lower(),
+            "audio": (audio.strip() or "on").lower(),
+            "quality": (quality.strip() or "high").lower(),
+            "unlock": (unlock.strip() or "none").lower(),
+            "secret": secret.strip(),
+        })
+    return profiles
+
+
+def save_profiles(profiles: list[dict]) -> None:
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CONF.with_suffix(".conf.tmp")
+    lines = [HEADER.rstrip("\n")]
+    for p in profiles:
+        fields = [
+            clean_field(p.get("name", "")),
+            clean_field(p.get("target", "")),
+            clean_field(p.get("conn", "usb")),
+            clean_field(p.get("audio", "on")),
+            clean_field(p.get("quality", "high")),
+            clean_field(p.get("unlock", "none")),
+            clean_field(p.get("secret", "")),
+        ]
+        lines.append("|".join(fields))
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(CONF)
+
+
+def parse_adb_devices() -> list[dict]:
+    r = adb(["devices", "-l"], timeout=3)
+    res = []
+    for line in r.stdout.splitlines()[1:]:
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        serial, state = parts[0], parts[1]
+        # adb сам добавляет транспорт с mDNS-именем — это тот же телефон, что и IP:port
+        if "._adb-tls-connect._tcp" in serial or "._adb._tcp" in serial or "._adb-tls-pairing._tcp" in serial:
+            continue
+        model = ""
+        for tok in parts[2:]:
+            if tok.startswith("model:"):
+                model = tok.split(":", 1)[1].replace("_", " ")
+        res.append({"serial": serial, "state": state, "model": model})
+    return res
+
+
+def parse_mdns() -> list[dict]:
+    services = []
+    try:
+        r = adb(["mdns", "services"], timeout=3)
+        for line in r.stdout.splitlines()[1:]:
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            name, stype, addr = parts[0], parts[1], parts[-1]
+            if not any(t in stype for t in ("_adb-tls-connect._tcp", "_adb._tcp", "_adb-tls-pairing._tcp")):
+                continue
+            if ":" not in addr:
+                continue
+            kind = "pairing" if "pairing" in stype else "connect"
+            services.append({"service": name, "type": stype, "addr": addr, "model": "", "kind": kind})
+    except Exception:
+        pass
+
+    # avahi-browse даёт человекочитаемое имя модели в TXT-записи
+    if shutil.which("avahi-browse"):
+        for stype, kind in (("_adb-tls-connect._tcp", "connect"), ("_adb-tls-pairing._tcp", "pairing")):
+            try:
+                r = run(["avahi-browse", "-prt", stype], timeout=2.0)
+                for line in r.stdout.splitlines():
+                    if not line.startswith("="):
+                        continue
+                    cols = line.split(";")
+                    if len(cols) < 10:
+                        continue
+                    ip, port = cols[7], cols[8]
+                    txt = ";".join(cols[9:])
+                    m = re.search(r'name=([^"\[]+)', txt)
+                    model = m.group(1).strip() if m else ""
+                    addr = f"{ip}:{port}"
+                    for svc in services:
+                        if svc["addr"] == addr and svc.get("kind") == kind:
+                            svc["model"] = model or svc.get("model", "")
+                            break
+                    else:
+                        services.append({"service": cols[3], "type": cols[4], "addr": addr,
+                                         "model": model, "kind": kind})
+            except Exception:
+                pass
+    return services
+
+
+def norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(s or "").lower())
+
+
+def profile_matches(p: dict, serial: str, model: str = "") -> bool:
+    target = (p.get("target") or "").strip()
+    if target and target != "auto":
+        if target == serial:
+            return True
+        if ":" in target and ":" in serial:
+            if target.split(":", 1)[0] == serial.split(":", 1)[0]:
+                return True
+    if model:
+        pn = norm(p.get("name", ""))
+        mn = norm(model)
+        if pn and mn and (pn in mn or mn in pn):
+            return True
+    return False
+
+
+def find_profile(profiles: list[dict], serial: str, model: str = "") -> dict | None:
+    # Сначала точное совпадение по адресу/серийнику
+    for p in profiles:
+        if p.get("target") == serial:
+            return p
+    for p in profiles:
+        if profile_matches(p, serial, model):
+            return p
+    return None
+
+
+def mdns_match_target(profiles_services: list[dict], profile: dict) -> str:
+    target = (profile.get("target") or "").strip()
+    services = [s for s in profiles_services if s.get("kind", "connect") == "connect"]
+    if target and target != "auto":
+        host = target.split(":", 1)[0]
+        for s in services:
+            if s["addr"].split(":", 1)[0] == host:
+                return s["addr"]
+        return target
+    # auto: пробуем сопоставить имя профиля с моделью из mDNS
+    pn = norm(profile.get("name", ""))
+    if pn:
+        for s in services:
+            mn = norm(s.get("model", ""))
+            if mn and (pn in mn or mn in pn):
+                return s["addr"]
+    if services:
+        return services[0]["addr"]
+    return ""
+
+
+def resolve_target(profile: dict, override_target: str = "", rescan: bool = True) -> str:
+    if override_target:
+        target = override_target.strip()
+        if target and target != "auto":
+            return target
+    conn = (profile.get("conn") or "usb").lower()
+    target = (profile.get("target") or "").strip()
+    if conn == "tcp" or target == "auto" or ":" in target:
+        services = parse_mdns() if rescan else []
+        if target and target != "auto":
+            found = mdns_match_target(services, profile) if services else target
+            return found or target
+        found = mdns_match_target(services, profile)
+        return found or ""
+    return target
+
+
+def ensure_connected(profile: dict, override_target: str = "") -> tuple[str, str]:
+    target = resolve_target(profile, override_target)
+    conn = (profile.get("conn") or "usb").lower()
+    is_tcp = conn == "tcp" or ":" in target
+    if target and is_tcp:
+        addr = target if ":" in target else target + ":5555"
+        adb(["connect", addr], timeout=5)
+    # ждём появления устройства в adb
+    wanted = target
+    deadline = time.monotonic() + 2.5
+    while time.monotonic() < deadline:
+        devs = parse_adb_devices()
+        for d in devs:
+            if d["state"] != "device":
+                continue
+            if not wanted or d["serial"] == wanted:
+                return d["serial"], target
+            if ":" in wanted and ":" in d["serial"] and d["serial"].split(":", 1)[0] == wanted.split(":", 1)[0]:
+                return d["serial"], target
+        time.sleep(0.25)
+    if not wanted:
+        for d in parse_adb_devices():
+            if d["state"] == "device":
+                return d["serial"], target
+    return "", target
+
+
+def screen_size(serial: str) -> tuple[int, int]:
+    r = adb(["-s", serial, "shell", "wm", "size"], timeout=3)
+    sizes = re.findall(r"(\d+)x(\d+)", r.stdout)
+    if not sizes:
+        return 1080, 2400
+    w, h = map(int, sizes[-1])
+    return max(1, w), max(1, h)
+
+
+def escape_input_text(text: str) -> str:
+    text = text.replace(" ", "%s")
+    out = []
+    for ch in text:
+        if ch in "&()<>|;$`\\\"'*?[]{}~! \t":
+            out.append("\\" + ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def adb_shell(serial: str, *args: str, timeout: float = 5.0):
+    return adb(["-s", serial, "shell", *args], timeout=timeout)
+
+
+def send_text(serial: str, secret: str) -> None:
+    adb_shell(serial, "input", "keyevent", "KEYCODE_WAKEUP")
+    time.sleep(0.35)
+    if secret:
+        adb_shell(serial, "input", "text", escape_input_text(secret))
+        time.sleep(0.2)
+        adb_shell(serial, "input", "keyevent", "KEYCODE_ENTER")
+
+
+def swipe_up(serial: str) -> None:
+    w, h = screen_size(serial)
+    x = w // 2
+    y1 = int(h * 0.72)
+    y2 = int(h * 0.30)
+    adb_shell(serial, "input", "swipe", str(x), str(y1), str(x), str(y2), "350")
+
+
+def taps_pin(serial: str, secret: str) -> None:
+    w, h = screen_size(serial)
+    sx, sy = w / 1080.0, h / 2400.0
+    cols = (319, 610, 945)
+    rows = (1300, 1622, 1958)
+    coords = {
+        "1": (cols[0], rows[0]), "2": (cols[1], rows[0]), "3": (cols[2], rows[0]),
+        "4": (cols[0], rows[1]), "5": (cols[1], rows[1]), "6": (cols[2], rows[1]),
+        "7": (cols[0], rows[2]), "8": (cols[1], rows[2]), "9": (cols[2], rows[2]),
+        "0": (612, 2122),
+    }
+    adb_shell(serial, "input", "keyevent", "KEYCODE_WAKEUP")
+    time.sleep(0.5)
+    adb_shell(serial, "input", "tap", str(int(612 * sx)), str(int(1360 * sy)))
+    time.sleep(0.35)
+    adb_shell(serial, "input", "swipe", str(int(612 * sx)), str(int(2300 * sy)),
+              str(int(612 * sx)), str(int(850 * sy)), "450")
+    time.sleep(1.0)
+    for ch in secret:
+        if ch not in coords:
+            continue
+        x, y = coords[ch]
+        adb_shell(serial, "input", "tap", str(int(x * sx)), str(int(y * sy)))
+        time.sleep(0.32)
+
+
+def is_locked(serial: str) -> bool:
+    r = adb(["-s", serial, "shell", "dumpsys", "window"], timeout=3)
+    out = r.stdout or ""
+    return bool(re.search(r"isKeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true", out))
+
+
+def apply_unlock(serial: str, profile: dict) -> None:
+    mode = (profile.get("unlock") or "none").lower()
+    secret = profile.get("secret") or ""
+    if mode in ("none", "", "manual"):
+        return
+    if not is_locked(serial):
+        return
+    if mode in ("preset", "text"):
+        send_text(serial, secret)
+    elif mode == "swipe-pin":
+        adb_shell(serial, "input", "keyevent", "KEYCODE_WAKEUP")
+        time.sleep(0.35)
+        swipe_up(serial)
+        time.sleep(0.45)
+        send_text(serial, secret)
+    elif mode == "taps-pin":
+        taps_pin(serial, secret)
+    elif mode == "cmd":
+        if not secret.strip():
+            return
+        try:
+            cmd = ["adb", "-s", serial] + shlex.split(secret)
+            run(cmd, timeout=10)
+        except ValueError:
+            pass
+
+
+def stop_existing_scrcpy() -> None:
+    """Закрыть предыдущие сессии scrcpy, чтобы не открывались десятки окон."""
+    me = os.getpid()
+    parent = os.getppid()
+
+    def targets() -> list[int]:
+        pids = []
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            pid = int(entry)
+            if pid in (me, parent):
+                continue
+            try:
+                comm = Path(f"/proc/{pid}/comm").read_text().strip()
+                cmd = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="ignore")
+            except OSError:
+                continue
+            if (
+                comm == "scrcpy"
+                or (comm == "adb" and "scrcpy-server.jar" in cmd)
+                or (comm.startswith("python") and "/scrcpy-autorotate " in cmd)
+            ):
+                pids.append(pid)
+        return pids
+
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        pids = targets()
+        if not pids:
+            return
+        for pid in pids:
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        time.sleep(0.4)
+
+
+def launch_scrcpy(serial: str, profile: dict) -> None:
+    quality = (profile.get("quality") or "high").lower()
+    if quality == "low":
+        args = ["--max-size=960", "--max-fps=30", "--video-bit-rate=2M"]
+    elif quality == "med":
+        args = ["--max-size=1280", "--max-fps=60", "--video-bit-rate=4M"]
+    else:
+        args = ["--max-size=1920", "--max-fps=60", "--video-bit-rate=8M"]
+    if (profile.get("audio") or "on").lower() == "off":
+        args.append("--no-audio")
+    else:
+        args.append("--audio-source=output")
+    # Экран телефона гаснет, картинка и звук идут на ноутбук; управление мышью/клавиатурой включено по умолчанию.
+    args.append("--turn-screen-off")
+    if SCRCPY_WRAPPER.exists() and os.access(SCRCPY_WRAPPER, os.X_OK):
+        cmd = [str(SCRCPY_WRAPPER), "scrcpy", "-s", serial] + args
+    else:
+        cmd = [shutil.which("scrcpy") or "scrcpy", "-s", serial] + args
+    stop_existing_scrcpy()
+    try:
+        with LOG.open("a", encoding="utf-8") as logf:
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT,
+                             start_new_session=True, close_fds=True)
+    except OSError as e:
+        print(f"Не удалось запустить scrcpy: {e}", file=sys.stderr)
+        raise
+
+
+def cmd_pair(addr: str, code: str) -> int:
+    addr = addr.strip()
+    code = code.strip()
+    if not addr or not code:
+        print("usage: pair HOST:PORT CODE", file=sys.stderr)
+        return 2
+    r = adb(["pair", addr, code], timeout=20)
+    out = ((r.stdout or "") + "\n" + (r.stderr or "")).strip()
+    low = out.lower()
+    ok = ("successfully paired" in low or "paired to" in low or "paired with" in low) and "fail" not in low
+    connected = False
+    serial = ""
+    if ok:
+        # После сопряжения пробуем сразу подключиться к connect-порту по mDNS
+        host = addr.split(":", 1)[0]
+        for _ in range(5):
+            services = [s for s in parse_mdns() if s.get("kind", "connect") == "connect"]
+            target = ""
+            for s in services:
+                if s["addr"].split(":", 1)[0] == host:
+                    target = s["addr"]
+                    break
+            if not target and services:
+                target = services[0]["addr"]
+            if not target:
+                time.sleep(1.0)
+                continue
+            cr = adb(["connect", target], timeout=12)
+            cout = ((cr.stdout or "") + " " + (cr.stderr or "")).lower()
+            if "connected to" in cout:
+                connected = True
+                serial = target
+                break
+            time.sleep(0.8)
+    print(json.dumps({"ok": ok, "connected": connected, "serial": serial, "output": out}, ensure_ascii=False))
+    return 0 if ok else 1
+
+
+def cmd_list(include_scan: bool = False) -> int:
+    profiles = load_profiles()
+    adb_devices = parse_adb_devices() if include_scan else []
+    mdns = parse_mdns() if include_scan else []
+    if include_scan:
+        mdns_addrs = {m["addr"] for m in mdns if m.get("kind", "connect") == "connect"}
+        adb_devices = [d for d in adb_devices if d["serial"] not in mdns_addrs]
+    out = {
+        "profiles": profiles,
+        "config_path": str(CONF),
+        "adbDevices": adb_devices,
+        "mdns": mdns,
+    }
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
+def cmd_save(args: list[str]) -> int:
+    if len(args) < 7:
+        print("usage: save NAME TARGET CONN AUDIO QUALITY UNLOCK SECRET", file=sys.stderr)
+        return 2
+    name, target, conn, audio, quality, unlock, secret = args[:7]
+    name = clean_field(name)
+    if not name:
+        print("empty device name", file=sys.stderr)
+        return 2
+    conn = conn if conn in ("usb", "tcp") else ("tcp" if ":" in target else "usb")
+    audio = audio if audio in ("on", "off") else "on"
+    quality = quality if quality in ("high", "med", "low") else "high"
+    unlock = unlock if unlock in UNLOCK_MODES else "none"
+    profiles = load_profiles()
+    updated = False
+    for p in profiles:
+        if p["name"] == name:
+            p.update({"target": target.strip(), "conn": conn, "audio": audio, "quality": quality,
+                      "unlock": unlock, "secret": secret})
+            updated = True
+            break
+    if not updated:
+        profiles.append({"name": name, "target": target.strip(), "conn": conn, "audio": audio,
+                         "quality": quality, "unlock": unlock, "secret": secret})
+    save_profiles(profiles)
+    print(json.dumps({"ok": True, "name": name}, ensure_ascii=False))
+    return 0
+
+
+def cmd_delete(name: str) -> int:
+    profiles = load_profiles()
+    new = [p for p in profiles if p["name"] != name]
+    save_profiles(new)
+    print(json.dumps({"ok": True, "deleted": len(new) != len(profiles)}, ensure_ascii=False))
+    return 0
+
+
+def _profile_for_name(profiles: list[dict], name: str) -> dict | None:
+    return next((p for p in profiles if p["name"] == name), None)
+
+
+def _profile_for_connected(profiles: list[dict], serial: str, addr: str = "") -> dict | None:
+    if addr:
+        host = addr.split(":", 1)[0]
+        for p in profiles:
+            t = p.get("target") or ""
+            if t == addr or (t and t != "auto" and t.split(":", 1)[0] == host):
+                return dict(p)
+    r = adb(["-s", serial, "shell", "getprop", "ro.product.model"], timeout=3)
+    model = r.stdout.strip() if r.returncode == 0 else ""
+    p = find_profile(profiles, serial, model)
+    return dict(p) if p else None
+
+
+def cmd_connect_addr(addr: str) -> int:
+    addr = addr.strip()
+    if not addr:
+        print("empty address", file=sys.stderr)
+        return 2
+    profiles = load_profiles()
+    base = {"name": addr, "target": addr, "conn": "tcp" if ":" in addr else "usb",
+            "audio": "on", "quality": "high", "unlock": "none", "secret": ""}
+    serial, _ = ensure_connected(base, override_target=addr)
+    if not serial:
+        print(f"Не удалось подключиться к {addr}: телефон отклонил ключ ПК. Откройте на телефоне «Беспроводная отладка → Подключить устройство с помощью кода» и выполните сопряжение ниже.", file=sys.stderr)
+        return 1
+    p = _profile_for_connected(profiles, serial, addr)
+    if p is not None:
+        p["target"] = addr
+        base = p
+    print(json.dumps({"ok": True, "serial": serial, "addr": addr, "profile": base.get("name", ""),
+                      "locked": is_locked(serial)}, ensure_ascii=False))
+    return 0
+
+
+def cmd_mirror_serial(serial: str) -> int:
+    serial = serial.strip()
+    if not serial:
+        print("empty serial", file=sys.stderr)
+        return 2
+    profiles = load_profiles()
+    addr = serial if ":" in serial else ""
+    base = {"name": serial, "target": serial, "conn": "tcp" if ":" in serial else "usb",
+            "audio": "on", "quality": "high", "unlock": "none", "secret": ""}
+    serial_found, _ = ensure_connected(base, override_target=serial)
+    if not serial_found:
+        print(f"Устройство {serial} не подключено. Если телефон не сопряжён — используйте раздел «Сопряжение по коду».", file=sys.stderr)
+        return 1
+    p = _profile_for_connected(profiles, serial_found, addr)
+    if p is not None:
+        p["target"] = serial
+        base = p
+    launch_scrcpy(serial_found, base)
+    print(json.dumps({"ok": True, "serial": serial_found, "name": base.get("name", ""),
+                      "profile": p.get("name", "") if p else ""}, ensure_ascii=False))
+    return 0
+
+
+def cmd_mirror(name: str) -> int:
+    profiles = load_profiles()
+    p = _profile_for_name(profiles, name)
+    if p is None:
+        print(f"device not found: {name}", file=sys.stderr)
+        return 2
+    serial, target = ensure_connected(p)
+    if not serial:
+        print(f"device not connected: {name} ({target or p.get('target') or 'auto'})", file=sys.stderr)
+        return 1
+    launch_scrcpy(serial, p)
+    print(json.dumps({"ok": True, "serial": serial, "name": name}, ensure_ascii=False))
+    return 0
+
+
+def cmd_mirror_addr(addr: str) -> int:
+    addr = addr.strip()
+    if not addr:
+        print("empty address", file=sys.stderr)
+        return 2
+    profiles = load_profiles()
+    base = {"name": addr, "target": addr, "conn": "tcp", "audio": "on", "quality": "high",
+            "unlock": "none", "secret": ""}
+    serial, _ = ensure_connected(base, override_target=addr)
+    if not serial:
+        print(f"Не удалось подключиться к {addr}: телефон отклонил ключ ПК. Откройте на телефоне «Беспроводная отладка → Подключить устройство с помощью кода» и выполните сопряжение ниже.", file=sys.stderr)
+        return 1
+    p = _profile_for_connected(profiles, serial, addr)
+    if p is not None:
+        p["target"] = addr
+        p["conn"] = "tcp"
+        base = p
+    launch_scrcpy(serial, base)
+    print(json.dumps({"ok": True, "serial": serial, "addr": addr,
+                      "profile": base.get("name", "")}, ensure_ascii=False))
+    return 0
+
+
+def cmd_unlock(name: str) -> int:
+    profiles = load_profiles()
+    p = _profile_for_name(profiles, name)
+    if p is None:
+        print(f"device not found: {name}", file=sys.stderr)
+        return 2
+    serial, _ = ensure_connected(p)
+    if not serial:
+        print(f"device not connected: {name}", file=sys.stderr)
+        return 1
+    print(json.dumps({"ok": True, "serial": serial, "name": name}, ensure_ascii=False))
+    return 0
+
+
+def cmd_unlock_device(serial: str) -> int:
+    profiles = load_profiles()
+    model = ""
+    r = adb(["-s", serial, "shell", "getprop", "ro.product.model"], timeout=3)
+    if r.returncode == 0:
+        model = r.stdout.strip()
+    p = find_profile(profiles, serial, model)
+    if p is None:
+        print(f"no profile for {serial} ({model})", file=sys.stderr)
+        return 0
+    print(json.dumps({"ok": True, "serial": serial, "profile": p["name"]}, ensure_ascii=False))
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: android-devices list|scan|save|delete|pair|mirror|mirror-addr|mirror-serial|connect-addr|unlock|unlock-device", file=sys.stderr)
+        return 2
+    cmd = sys.argv[1]
+    if cmd == "list":
+        return cmd_list(False)
+    if cmd == "scan":
+        return cmd_list(True)
+    if cmd == "pair" and len(sys.argv) >= 4:
+        return cmd_pair(sys.argv[2], sys.argv[3])
+    if cmd == "save":
+        return cmd_save(sys.argv[2:])
+    if cmd == "delete" and len(sys.argv) >= 3:
+        return cmd_delete(sys.argv[2])
+    if cmd == "mirror" and len(sys.argv) >= 3:
+        return cmd_mirror(" ".join(sys.argv[2:]))
+    if cmd == "mirror-addr" and len(sys.argv) >= 3:
+        return cmd_mirror_addr(sys.argv[2])
+    if cmd == "mirror-serial" and len(sys.argv) >= 3:
+        return cmd_mirror_serial(sys.argv[2])
+    if cmd == "connect-addr" and len(sys.argv) >= 3:
+        return cmd_connect_addr(sys.argv[2])
+    if cmd == "unlock" and len(sys.argv) >= 3:
+        return cmd_unlock(" ".join(sys.argv[2:]))
+    if cmd == "unlock-device" and len(sys.argv) >= 3:
+        return cmd_unlock_device(sys.argv[2])
+    print(f"unknown command: {cmd}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

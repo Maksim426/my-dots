@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+import json
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+TEXTURE_RE = re.compile(r"Texture \([^)]+\):\s*(\d+)x(\d+)")
+LOG_PATH = "/tmp/scrcpy-autorotate.log"
+
+
+def log(msg: str):
+    ts = time.strftime("%H:%M:%S")
+    with open(LOG_PATH, "a", encoding="utf-8") as f:
+        f.write(f"[{ts}] {msg}\n")
+
+
+def get_scrcpy_client():
+    try:
+        out = subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=1.5)
+        clients = json.loads(out)
+        for c in clients:
+            if c.get("class") == "scrcpy" and c.get("floating"):
+                return c
+    except Exception as e:
+        log(f"clients error: {e}")
+    return None
+
+
+def move_window(addr: str, x: int, y: int):
+    try:
+        cmd = [
+            "hyprctl",
+            "dispatch",
+            f'function() hl.dsp.window.move({{ x = {x}, y = {y}, relative = false, window = "address:{addr}" }}) end',
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=1.5)
+        log(f"move {addr} -> {x},{y} | rc={res.returncode}")
+    except Exception as e:
+        log(f"move error: {e}")
+
+
+def restore_position(pos):
+    if not pos:
+        return
+    tx, ty = pos
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        c = get_scrcpy_client()
+        if c and c.get("address"):
+            move_window(c["address"], tx, ty)
+            return
+        time.sleep(0.05)
+
+
+def unhide_scrcpy():
+    """Коротко дождаться окна scrcpy; оно уже открывается на активном воркспейсе."""
+    deadline = time.monotonic() + 1.5
+    while time.monotonic() < deadline:
+        try:
+            clients = json.loads(
+                subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=1.5)
+            )
+            for c in clients:
+                if c.get("class") == "scrcpy":
+                    addr = c.get("address")
+                    if addr:
+                        subprocess.run(
+                            ["hyprctl", "eval",
+                             'hl.dispatch(hl.dsp.focus({ window = "address:%s" }))' % addr],
+                            capture_output=True, timeout=1.5,
+                        )
+                    return
+        except Exception:
+            pass
+        time.sleep(0.1)
+
+
+_aspect_lock = threading.Lock()
+_aspect = None  # width / height, задаётся при старте сессии
+
+
+def get_any_scrcpy_client():
+    try:
+        clients = json.loads(
+            subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=1.5)
+        )
+        for c in clients:
+            if c.get("class") == "scrcpy":
+                return c
+    except Exception:
+        pass
+    return None
+
+
+def get_monitor_geom(client):
+    try:
+        mons = json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], text=True, timeout=1.5))
+        mon = next((m for m in mons if m.get("id") == client.get("monitor")), mons[0] if mons else None)
+        if mon:
+            return int(mon.get("x", 0)), int(mon.get("y", 0)), int(mon.get("width", 1920)), int(mon.get("height", 1080))
+    except Exception:
+        pass
+    return 0, 0, 1920, 1080
+
+
+def resize_window(addr, w, h):
+    try:
+        subprocess.run(
+            ["hyprctl", "eval",
+             'hl.dispatch(hl.dsp.window.resize({ window = "address:%s", x = %d, y = %d, relative = false }))'
+             % (addr, w, h)],
+            capture_output=True, timeout=1.5,
+        )
+    except Exception:
+        pass
+
+
+def move_window(addr, x, y):
+    try:
+        subprocess.run(
+            ["hyprctl", "eval",
+             'hl.dispatch(hl.dsp.window.move({ window = "address:%s", x = %d, y = %d, relative = false }))'
+             % (addr, x, y)],
+            capture_output=True, timeout=1.5,
+        )
+    except Exception:
+        pass
+
+
+def aspect_guard():
+    global _aspect
+    while True:
+        time.sleep(0.3)
+        c = get_any_scrcpy_client()
+        if not c:
+            continue
+        sz = c.get("size") or []
+        addr = c.get("address")
+        if len(sz) != 2 or not addr:
+            continue
+        w, h = int(sz[0]), int(sz[1])
+        if w < 10 or h < 10:
+            continue
+        mx, my, mw, mh = get_monitor_geom(c)
+        with _aspect_lock:
+            if _aspect is None:
+                _aspect = w / h
+                log(f"aspect locked: {w}x{h} ({_aspect:.3f})")
+                if h > mh - 20 or w > mw - 20:
+                    scale = min((mw - 20) / w, (mh - 20) / h)
+                    nw, nh = int(w * scale), int(h * scale)
+                    resize_window(addr, nw, nh)
+                    at = c.get("at") or [0, 0]
+                    if at[1] < my or at[1] + nh > my + mh or at[0] < mx or at[0] + nw > mx + mw:
+                        move_window(addr, mx + (mw - nw) // 2, my + (mh - nh) // 2)
+                    log(f"fit to screen: {w}x{h} -> {nw}x{nh}")
+                continue
+            ratio = _aspect
+        if abs(w / h - ratio) > 0.015:
+            # Подбираем размер с тем же соотношением сторон, вписывая в экран
+            nh = int(round(w / ratio))
+            nw = int(round(h * ratio))
+            if nh <= mh - 20:
+                tw, th = w, nh
+            else:
+                tw, th = nw, h
+            resize_window(addr, tw, th)
+            log(f"aspect fixed: {w}x{h} -> {tw}x{th}")
+
+
+def spawn_scrcpy(cmd: list[str]) -> subprocess.Popen:
+    log(f"start cmd: {' '.join(cmd)}")
+    return subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+
+
+def main():
+    if len(sys.argv) <= 1:
+        while True:
+            time.sleep(1)
+
+    base_cmd = sys.argv[1:]
+    if shutil.which("stdbuf"):
+        base_cmd = ["stdbuf", "-oL", "-eL"] + base_cmd
+
+    last_orient = None
+    last_restart_ts = 0.0
+    saved_pos = None
+
+    global _aspect
+    threading.Thread(target=aspect_guard, daemon=True).start()
+
+    while True:
+        with _aspect_lock:
+            _aspect = None
+        proc = spawn_scrcpy(base_cmd)
+        unhide_scrcpy()
+        if saved_pos is not None:
+            restore_position(saved_pos)
+
+        restarted = False
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                sys.stdout.write(line)
+                sys.stdout.flush()
+
+                m = TEXTURE_RE.search(line)
+                if not m:
+                    continue
+
+                tw, th = int(m.group(1)), int(m.group(2))
+                orient = "portrait" if th >= tw else "landscape"
+                log(f"texture {tw}x{th} -> {orient} (last={last_orient})")
+
+                now = time.monotonic()
+                if (
+                    last_orient is not None
+                    and orient != last_orient
+                    and (now - last_restart_ts) > 0.8
+                ):
+                    c = get_scrcpy_client()
+                    if c and isinstance(c.get("at"), list) and len(c["at"]) == 2:
+                        saved_pos = (int(c["at"][0]), int(c["at"][1]))
+                        log(f"saved pos: {saved_pos[0]},{saved_pos[1]}")
+
+                    last_orient = orient
+                    last_restart_ts = now
+                    restarted = True
+                    log(f"orientation changed -> restarting scrcpy ({orient})")
+                    proc.terminate()
+                    break
+
+                last_orient = orient
+        finally:
+            try:
+                rc = proc.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                rc = proc.wait()
+            log(f"exit rc={rc} restarted={restarted}")
+
+        if not restarted:
+            break
+
+
+if __name__ == "__main__":
+    main()

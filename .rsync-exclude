@@ -111,3 +111,17 @@ opencode/service.json
 opencode/opencode.jsonc.bak*
 obs-websocket
 Analytics
+
+# Android device profiles contain local PINs/secrets
+mirror-menu/devices.conf
+
+# --- runtime junk / app profiles (2026-12) ---
+Singleton*
+.org.chromium.*
+"Network Persistent State"*
+@deepseek-ai
+antigravity
+Bionic
+rustdesk
+*.bak-mono
+*.bak-super-o

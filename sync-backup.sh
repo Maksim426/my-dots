@@ -24,9 +24,24 @@ fi
 
 echo "==> Синхронизация helper-скриптов из ~/.local/bin"
 mkdir -p "$REPO_DIR/bin"
-for f in ring-nexus ring-gravity ring-chaos; do
+for f in ring-nexus ring-gravity ring-chaos android-devices android-mirror mirror-menu scrcpy-connect scrcpy-autorotate wm-mode; do
     [ -f "$HOME_DIR/.local/bin/$f" ] && cp -a "$HOME_DIR/.local/bin/$f" "$REPO_DIR/bin/"
 done
+
+echo "==> Синхронизация ~/.local/share (mirror-menu)"
+mkdir -p "$REPO_DIR/local_share/applications" "$REPO_DIR/local_share/icons"
+for f in applications/mirror-menu.desktop icons/android-mirror.svg; do
+    [ -f "$HOME_DIR/.local/share/$f" ] && cp -a "$HOME_DIR/.local/share/$f" "$REPO_DIR/local_share/$f"
+done
+
+echo "==> Синхронизация etc_system (кроме машинно-зависимых fstab/hosts/makepkg.conf)"
+while IFS= read -r -d '' f; do
+    rel="${f#"$REPO_DIR/etc_system/"}"
+    case "$rel" in
+        fstab|hosts|makepkg.conf) continue ;;
+    esac
+    [ -f "/etc/$rel" ] && cp -a "/etc/$rel" "$f"
+done < <(find "$REPO_DIR/etc_system" -type f -print0)
 
 echo "==> Вычищаю секреты из dotfiles"
 python3 - "$REPO_DIR" <<'PY'

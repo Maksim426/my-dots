@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodically sync new icons into Mono-Generated (B&W)
+
+[Timer]
+OnBootSec=25s
+OnStartupSec=25s
+OnUnitActiveSec=60s
+AccuracySec=10s
+Unit=mono-icons.service
+
+[Install]
+WantedBy=timers.target

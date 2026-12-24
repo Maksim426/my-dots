@@ -7,20 +7,24 @@ hold_ms = 250
 scroll_invert = true
 scroll_focused = false
 notify = true
-default_mode = "arrows"
+default_mode = "universal"
 device_match = ""
 hid_threshold = 50
 hid_invert_x = false
 hid_invert_y = false
+learn_timeout = 10
+repeat_delay_ms = 420
+repeat_interval_ms = 140
+repeat_key_interval_ms = 80
 
 [keymap]
 up = "KEY_VOLUMEUP"
 left = "KEY_PREVIOUSSONG"
-center = "TLX1_CENTER"
+center = "KEY_PLAYPAUSE"
 right = "KEY_NEXTSONG"
 down = "KEY_VOLUMEDOWN"
 power = "KEY_POWER"
-camera = "KEY_VOLUMEDOWN"
+camera = "KEY_CAMERA"
 
 [buttons]
 KEY_VOLUMEUP = "Вверх"
@@ -30,80 +34,17 @@ KEY_NEXTSONG = "Вправо"
 KEY_PLAYPAUSE = "Центр (♡)"
 KEY_POWER = "Питание"
 KEY_CAMERA = "Камера"
-TLX1_CENTER = "Центр (♡)"
 
 [[modes]]
-id = "windows"
-name = "Окна"
-icon = "preferences-system-windows-symbolic"
-
-[modes.buttons]
-KEY_VOLUMEUP = "window:fullscreen"
-KEY_VOLUMEDOWN = "window:float"
-KEY_PREVIOUSSONG = "window:prev"
-KEY_NEXTSONG = "window:next"
-KEY_PLAYPAUSE = "drawer:toggle:launcher"
-KEY_POWER = "none"
-KEY_CAMERA = "window:close"
-TLX1_CENTER = "drawer:toggle:launcher"
-TLX1_DOWN = "window:fullscreen"
-TLX1_UP = "window:float"
-TLX1_LEFT = "window:fullscreen"
-TLX1_RIGHT = "window:prev"
-
-[[modes]]
-id = "apps"
-name = "Команды"
-icon = "system-run-symbolic"
-
-[modes.buttons]
-KEY_VOLUMEUP = "volume_up"
-KEY_VOLUMEDOWN = "volume_down"
-KEY_PREVIOUSSONG = "window:prev"
-KEY_NEXTSONG = "window:next"
-KEY_PLAYPAUSE = "drawer:toggle:launcher"
-KEY_POWER = "none"
-KEY_CAMERA = "window:close"
-TLX1_CENTER = "drawer:toggle:launcher"
-TLX1_DOWN = "volume_up"
-TLX1_UP = "volume_down"
-TLX1_LEFT = "volume_up"
-TLX1_RIGHT = "window:prev"
-
-[[modes]]
-id = "game"
-name = "Игра"
-icon = "applications-games-symbolic"
-
-[modes.buttons]
-KEY_VOLUMEUP = "key:KEY_1"
-KEY_VOLUMEDOWN = "key:KEY_2"
-KEY_PREVIOUSSONG = "key:KEY_3"
-KEY_NEXTSONG = "key:KEY_4"
-KEY_PLAYPAUSE = "key:KEY_SPACE"
-KEY_POWER = "none"
-KEY_CAMERA = "key:KEY_ESC"
-TLX1_CENTER = "key:KEY_SPACE"
-TLX1_DOWN = "key:KEY_1"
-TLX1_UP = "key:KEY_2"
-TLX1_LEFT = "key:KEY_1"
-TLX1_RIGHT = "key:KEY_3"
-
-[[modes]]
-id = "arrows"
-name = "Стрелки"
-icon = "input-keyboard-symbolic"
+id = "universal"
+name = "Универсал"
+icon = "starred-symbolic"
 
 [modes.buttons]
 KEY_VOLUMEUP = "app:foot"
 KEY_VOLUMEDOWN = "window:close"
 KEY_PREVIOUSSONG = "exec:caelestia shell nexus open"
 KEY_NEXTSONG = "drawer:toggle:dashboard"
-KEY_PLAYPAUSE = "exec:/home/maksim/Applications/opencode.AppImage"
+KEY_PLAYPAUSE = "exec:hyprctl switchxkblayout current next"
 KEY_POWER = "none"
-KEY_CAMERA = "key:KEY_ESC"
-TLX1_CENTER = "exec:hyprctl switchxkblayout current next"
-TLX1_DOWN = "scroll:up:3"
-TLX1_UP = "scroll:down:3"
-TLX1_LEFT = "scroll:right:3"
-TLX1_RIGHT = "scroll:left:2"
+KEY_CAMERA = "window:close"

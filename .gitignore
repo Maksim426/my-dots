@@ -111,3 +111,18 @@ config/opencode/service.json
 config/opencode/opencode.jsonc.bak*
 config/obs-studio/**/obs-websocket/
 config/unity3d/**/Analytics/
+
+# Android device profiles contain local PINs/secrets
+config/mirror-menu/devices.conf
+**/adb-unlock-taps.sh
+
+# --- runtime junk / app profiles (2026-12) ---
+**/Singleton*
+**/.org.chromium.*
+**/Network Persistent State*
+config/@deepseek-ai/
+config/antigravity/
+config/Bionic/
+config/rustdesk/
+*.bak-mono
+*.bak-super-o

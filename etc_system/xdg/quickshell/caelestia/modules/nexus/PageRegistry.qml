@@ -43,6 +43,12 @@ QtObject {
             noFill: true
         },
         {
+            label: Tr.tr("Android devices"),
+            icon: "smartphone",
+            description: Tr.tr("Scrcpy mirror, profiles, PIN unlock"),
+            category: "connectivity"
+        },
+        {
             label: Tr.tr("Ring remote"),
             icon: "sports_esports",
             description: Tr.tr("TL-X1 buttons, modes, scroll"),

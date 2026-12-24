@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Простое меню Android Mirror: профиль → зеркало одним нажатием."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path.home() / ".config" / "mirror-menu" / "devices.conf"
+HELPER = Path.home() / ".local" / "bin" / "android-devices"
+AUTO = Path.home() / ".local" / "bin" / "android-mirror"
+
+FIELDS = ["name", "target", "conn", "audio", "quality", "unlock", "secret"]
+
+
+def load_profiles() -> list[dict]:
+    profiles = []
+    if not CONF.exists():
+        return profiles
+    for line in CONF.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#") or "|" not in line:
+            continue
+        parts = line.split("|", 6)
+        parts += [""] * (7 - len(parts))
+        profiles.append(dict(zip(FIELDS, parts)))
+    return profiles
+
+
+def save_profiles(profiles: list[dict]) -> None:
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["# NAME|TARGET|CONN|AUDIO|QUALITY|UNLOCK|SECRET"]
+    for p in profiles:
+        lines.append("|".join(str(p.get(f, "")) for f in FIELDS))
+    CONF.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def clear() -> None:
+    os.system("clear")
+
+
+def pause(msg: str = "Enter — продолжить") -> None:
+    try:
+        input(f"\n{msg} ")
+    except EOFError:
+        pass
+
+
+def settings(profiles: list[dict]) -> None:
+    if not profiles:
+        return
+    clear()
+    print("Настройки профиля:\n")
+    for i, p in enumerate(profiles, 1):
+        print(f"  {i}) {p['name']}")
+    print()
+    try:
+        sel = input("Номер профиля (Enter — назад): ").strip()
+    except EOFError:
+        return
+    if not sel.isdigit() or not (1 <= int(sel) <= len(profiles)):
+        return
+    p = profiles[int(sel) - 1]
+    while True:
+        clear()
+        print(f"Профиль: {p['name']}\n")
+        print(f"  1) Качество: {p['quality']}  (high / med / low)")
+        print(f"  2) Звук на ноутбук: {p['audio']}  (on / off)")
+        print("  s) Сохранить")
+        print("  b) Назад\n")
+        try:
+            key = input("Выбор: ").strip().lower()
+        except EOFError:
+            return
+        if key == "1":
+            p["quality"] = {"high": "med", "med": "low"}.get(p["quality"], "high")
+        elif key == "2":
+            p["audio"] = "off" if p["audio"] == "on" else "on"
+        elif key == "s":
+            save_profiles(profiles)
+            print("Сохранено.")
+            pause()
+        elif key in ("b", "q", ""):
+            return
+
+
+def main() -> int:
+    while True:
+        profiles = load_profiles()
+        clear()
+        print("╔══════════════════════════════════════════════╗")
+        print("║              ANDROID MIRROR                  ║")
+        print("╚══════════════════════════════════════════════╝\n")
+        print("  [Enter] Подключить телефон автоматически")
+        print()
+        for i, p in enumerate(profiles, 1):
+            target = p["target"] or "авто"
+            audio = "звук вкл" if p["audio"] == "on" else "без звука"
+            print(f"  [{i}] {p['name']}  —  {target}, {audio}, {p['quality']}")
+        print()
+        print("  [s] Настройки профиля")
+        print("  [q] Выход\n")
+        try:
+            key = input("Выбор: ").strip().lower()
+        except EOFError:
+            return 0
+
+        if key in ("", "r", "a", "y"):
+            print("\nПодключаю телефон…")
+            rc = subprocess.call([str(AUTO)])
+            pause("Готово. Enter — в меню" if rc == 0 else "Не удалось подключиться. Enter — в меню")
+        elif key.isdigit() and 1 <= int(key) <= len(profiles):
+            name = profiles[int(key) - 1]["name"]
+            print(f"\nЗапускаю зеркало: {name}…")
+            rc = subprocess.call([str(HELPER), "mirror", name])
+            pause("Готово. Enter — в меню" if rc == 0 else "Ошибка. Enter — в меню")
+        elif key == "s":
+            settings(profiles)
+        elif key in ("q", "exit"):
+            return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

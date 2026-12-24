@@ -165,3 +165,6 @@ activeForeground=35,38,41
 inactiveBackground=239,240,241
 inactiveBlend=239,240,241
 inactiveForeground=112,125,138
+
+[Icons]
+Theme=Mono-Generated

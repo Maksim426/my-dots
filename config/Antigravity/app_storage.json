@@ -1,13 +1,13 @@
 {
   "ide-install-wizard-shown": "true",
-  "hubSurfaceBackgroundColor": "#070708",
+  "hubSurfaceBackgroundColor": "#101010",
   "browserSubagentWebviewUx": "false",
-  "agy.homeGreeting.next": "1",
-  "agy.onboarding.lastLoginUsername": "maksimpoliebko100@gmail.com",
-  "agy.onboarding.lastLoginIsGcpTos": "true",
+  "agy.homeGreeting.next": "2",
+  "agy.onboarding.lastLoginUsername": "antigravityweavenodelab@gmail.com",
+  "agy.onboarding.lastLoginIsGcpTos": "false",
   "new-convo-magic-workspace-selected": "false",
   "new-convo-last-selected-project": "b35ecccb-8921-406d-8669-2d4bf231784f",
-  "lastCreatedProjectId": "b35ecccb-8921-406d-8669-2d4bf231784f",
+  "lastCreatedProjectId": "9a673774-b4bc-4d9c-900b-98894859b820",
   "projectsOrder": "[\"b35ecccb-8921-406d-8669-2d4bf231784f\"]",
   "jetski-tip-card-dismissed-new-model-Gemini 4 Carbon (Medium)": "true",
   "jetski-tip-card-dismissed-new-model-Gemini 4 Carbon (High)": "true",
@@ -28,7 +28,7 @@
   "aux-pane-session": "{\"conversationPanes\":{\"8a89cac6-4518-4675-8a16-f89d144bd595\":{\"isPaneOpen\":false,\"tabs\":[]}}}",
   "comments": "{\"files\":{},\"artifacts\":{},\"diffs\":{},\"drafts\":{}}",
   "jetski.contrast": "1",
-  "theme-preset-dark": "Default Dark",
+  "theme-preset-dark": "Legacy Dark",
   "screenReaderMode": "false",
   "antigravity-multi-conversation-layout-v3-0f036abc-79b6-4f25-8cbe-5891108a9711": "{\"rootNode\":{\"type\":\"pane\",\"id\":\"pane-1\",\"cascadeId\":\"0f036abc-79b6-4f25-8cbe-5891108a9711\"},\"focusedPaneId\":\"pane-1\"}",
   "antigravity-multi-conversation-layout-v3-f24704cb-5541-4e66-a329-477e890198fc": "{\"rootNode\":{\"type\":\"pane\",\"id\":\"pane-1\",\"cascadeId\":\"f24704cb-5541-4e66-a329-477e890198fc\"},\"focusedPaneId\":\"pane-1\"}",
@@ -42,5 +42,9 @@
   "enable-agy-hub-cua-bg-input": "true",
   "enable-agy-hub-cua-ax-diff": "true",
   "enable-agy-hub-cua-tray": "true",
-  "projectsGroupBy": "status"
+  "projectsGroupBy": "status",
+  "didAskForNotificationPermission": "true",
+  "jetski-tip-card-dismissed-new-model-Orchestrator": "true",
+  "jetski.seasonalTouches.enabled": "false",
+  "new-convo-selected-environments": "{\"outside-of-project\":{\"type\":\"sot\"}}"
 }
