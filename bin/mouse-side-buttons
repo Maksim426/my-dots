@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Боковые кнопки мыши (BTN_SIDE / BTN_EXTRA):
+#   back    (mouse:275) -> в браузере «Назад» (Alt+Left), иначе Undo (Ctrl+Z)
+#   forward (mouse:276) -> в браузере «Вперёд» (Alt+Right), иначе Redo (Ctrl+Shift+Z; в офисных пакетах Ctrl+Y)
+# В терминалах кнопки игнорируются, чтобы случайно не приостановить процесс (Ctrl+Z).
+# Клавиши отправляются через ydotool (работает и в Wayland-, и в XWayland-приложениях).
+set -u
+
+action="${1:-back}"
+
+class="$(hyprctl activewindow -j 2>/dev/null | jq -r '(.class // .initialClass // "") | ascii_downcase' 2>/dev/null)"
+
+is_browser='(^|[^a-z])(firefox|librewolf|waterfox|zen|chrome|chromium|brave|vivaldi|opera|edge|yandex)([^a-z]|$)'
+is_office='(^|[^a-z])(libreoffice|soffice|onlyoffice|freeoffice|wps|kingsoft|et|wpp)([^a-z]|$)'
+is_terminal='(^|[^a-z])(kitty|alacritty|foot|wezterm|konsole|ghostty|terminator|xterm|tilix|sakura|ptyxis|kgx|gnome-terminal|org-wezfurlong-wezterm|com-mitchellh-ghostty)([^a-z]|$)'
+
+# evdev keycodes
+CTRL=29; SHIFT=42; ALT=56
+KEY_Y=21; KEY_Z=44; KEY_LEFT=105; KEY_RIGHT=106
+
+export YDOTOOL_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/.ydotool_socket"
+
+send() {
+    ydotool key "$@" 2>/dev/null && return 0
+    systemctl --user start ydotoold.service 2>/dev/null
+    for _ in 1 2 3 4 5; do
+        [ -S "$YDOTOOL_SOCKET" ] && break
+        sleep 0.1
+    done
+    ydotool key "$@" 2>/dev/null
+}
+
+if [[ "$class" =~ $is_terminal ]]; then
+    exit 0
+fi
+
+if [[ "$class" =~ $is_browser ]]; then
+    if [ "$action" = "back" ]; then
+        send "$ALT:1" "$KEY_LEFT:1" "$KEY_LEFT:0" "$ALT:0"
+    else
+        send "$ALT:1" "$KEY_RIGHT:1" "$KEY_RIGHT:0" "$ALT:0"
+    fi
+elif [[ "$class" =~ $is_office ]]; then
+    if [ "$action" = "back" ]; then
+        send "$CTRL:1" "$KEY_Z:1" "$KEY_Z:0" "$CTRL:0"
+    else
+        send "$CTRL:1" "$KEY_Y:1" "$KEY_Y:0" "$CTRL:0"
+    fi
+else
+    if [ "$action" = "back" ]; then
+        send "$CTRL:1" "$KEY_Z:1" "$KEY_Z:0" "$CTRL:0"
+    else
+        send "$CTRL:1" "$SHIFT:1" "$KEY_Z:1" "$KEY_Z:0" "$SHIFT:0" "$CTRL:0"
+    fi
+fi

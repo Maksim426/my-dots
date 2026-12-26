@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Ставит живые обои на паузу только на тех мониторах, где открыто
+полноэкранное окно. На остальных мониторах видео продолжает играть.
+
+Так игра получает максимум GPU, а на втором мониторе обои остаются живыми.
+"""
+import json
+import os
+import signal
+import socket
+import subprocess
+import time
+
+SOCK = os.path.join(
+    os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"),
+    "hypr",
+    os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""),
+    ".socket2.sock",
+)
+
+EVENTS = (
+    "fullscreen>>",
+    "fullscreenstate>>",
+    "openwindow>>",
+    "closewindow>>",
+    "movewindow>>",
+    "workspace>>",
+    "focusedmon>>",
+    "createworkspace>>",
+    "destroyworkspace>>",
+    "monitoradded>>",
+    "monitorremoved>>",
+)
+
+
+def hyprctl_json(*args):
+    out = subprocess.run(
+        ["hyprctl", *args, "-j"], capture_output=True, text=True
+    ).stdout
+    try:
+        return json.loads(out)
+    except json.JSONDecodeError:
+        return []
+
+
+def monitor_names():
+    return [m["name"] for m in hyprctl_json("monitors")]
+
+
+def fullscreen_monitors(names):
+    monitors = {m["id"]: m["name"] for m in hyprctl_json("monitors")}
+    result = set()
+    for client in hyprctl_json("clients"):
+        if client.get("fullscreen", 0) >= 2:
+            mon = monitors.get(client.get("monitor"))
+            if mon:
+                result.add(mon)
+    return result
+
+
+def is_stopped(pid):
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().split()[2] == "T"
+    except OSError:
+        return False
+
+
+def sync():
+    names = monitor_names()
+    if not names:
+        return
+    full = fullscreen_monitors(names)
+
+    pids = subprocess.run(
+        ["pgrep", "-x", "mpvpaper"], capture_output=True, text=True
+    ).stdout.split()
+    for raw in pids:
+        pid = int(raw)
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                argv = f.read().decode("utf-8", "replace").split("\0")
+        except OSError:
+            continue
+
+        mon = next((n for n in names if n in argv), None)
+        want_stop = mon in full
+        stopped = is_stopped(pid)
+
+        try:
+            if want_stop and not stopped:
+                os.kill(pid, signal.SIGSTOP)
+            elif not want_stop and stopped:
+                os.kill(pid, signal.SIGCONT)
+        except ProcessLookupError:
+            pass
+
+
+def main():
+    sync()
+    while True:
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.connect(SOCK)
+                s.settimeout(2)
+                with s.makefile("r", encoding="utf-8", errors="replace") as f:
+                    while True:
+                        try:
+                            line = f.readline()
+                        except socket.timeout:
+                            sync()
+                            continue
+                        if not line:
+                            break
+                        if line.startswith(EVENTS):
+                            sync()
+        except (FileNotFoundError, ConnectionRefusedError, OSError):
+            time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()

@@ -92,8 +92,8 @@ config/shell_gpt/.sgptrc
 config/**/key.env
 config/mods/mods.yml
 config/kdeconnect/privateKey.pem
-config/antigravity/credential-user-scope
-config/antigravity/plugin-secrets.json
+config/[Aa]ntigravity/credential-user-scope
+config/[Aa]ntigravity/plugin-secrets.json
 config/go/telemetry/local/upload.token
 .claude.json
 *.pem
@@ -109,6 +109,7 @@ config/go/telemetry/local/upload.token
 config/Happ/subs.db
 config/opencode/service.json
 config/opencode/opencode.jsonc.bak*
+config/opencode/api_keys.txt
 config/obs-studio/**/obs-websocket/
 config/unity3d/**/Analytics/
 
@@ -121,7 +122,7 @@ config/mirror-menu/devices.conf
 **/.org.chromium.*
 **/Network Persistent State*
 config/@deepseek-ai/
-config/antigravity/
+config/[Aa]ntigravity/
 config/Bionic/
 config/rustdesk/
 *.bak-mono

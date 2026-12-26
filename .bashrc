@@ -19,8 +19,8 @@ gen-file() {
 }
 
 gen-config() {
-    mkdir -p "\(HOME/.config/\)(dirname "$2")"
-    gemini --model gemini-2.5-flash -p "Сгенерируй только конфиг без markdown: \(1" > "\)HOME/.config/$2"
+    mkdir -p "$HOME/.config/$(dirname "$2")"
+    gemini --model gemini-2.5-flash -p "Сгенерируй только конфиг без markdown: $1" > "$HOME/.config/$2"
     echo "[✓] Конфиг ~/.config/$2 создан."
 }
 export QT_QPA_PLATFORMTHEME=gtk3

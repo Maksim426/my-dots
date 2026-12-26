@@ -20,6 +20,8 @@ DO_PACKAGES=1
 DO_CONFIGS=1
 DO_WALLPAPERS=1
 DO_SYSTEM=1
+HYPR_MISSING=0
+FAILED_PKGS=()
 
 usage() {
     cat <<'EOF'
@@ -46,6 +48,18 @@ done
 
 die() { echo "ОШИБКА: $*" >&2; exit 1; }
 log() { echo; echo "==> $*"; }
+
+escape_sed_repl() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
+
+# Заменяет /home/maksim на реальный $HOME только в одном конкретном
+# текстовом файле получателя (никогда не рекурсируя по ~/.local/...).
+rewrite_home() {
+    local file="$1" repl
+    [[ -f "$file" && ! -L "$file" ]] || return 0
+    grep -qI -- "/home/maksim" "$file" 2>/dev/null || return 0
+    repl="$(escape_sed_repl "$HOME")"
+    sed -i "s|/home/maksim|$repl|g" "$file"
+}
 
 enable_multilib() {
     local conf="$PACMAN_CONF"
@@ -88,7 +102,6 @@ start_sudo_keepalive() {
     SUDO_KEEPALIVE_PID=$!
 }
 
-FAILED_PKGS=()
 
 # =============================================================================
 #  1. Базовые пакеты и AUR-помощник yay
@@ -177,6 +190,12 @@ if (( DO_PACKAGES )); then
             done
         fi
     fi
+
+    if ! command -v start-hyprland >/dev/null 2>&1; then
+        HYPR_MISSING=1
+        echo "ВНИМАНИЕ: start-hyprland не найден — Hyprland не установлен (или не попал в PATH)." >&2
+        echo "          Автологин на tty1 настроен не будет. Поставь Hyprland и повтори: ./install.sh --no-packages" >&2
+    fi
 fi
 
 # =============================================================================
@@ -206,10 +225,7 @@ if (( DO_CONFIGS )); then
     log "Адаптация путей под пользователя $TARGET_USER"
     while IFS= read -r -d '' f; do
         rel="${f#"$SRC/config/"}"
-        dst="$HOME/.config/$rel"
-        if [[ -f "$dst" && ! -L "$dst" ]]; then
-            sed -i "s|/home/maksim|$HOME|g" "$dst"
-        fi
+        rewrite_home "$HOME/.config/$rel"
     done < <(grep -rIlZ -- "/home/maksim" "$SRC/config" 2>/dev/null || true)
 
     # Абсолютные симлинги с /home/maksim -> $HOME
@@ -228,8 +244,9 @@ if (( DO_CONFIGS )); then
         cp -a "$SRC/bin/." "$HOME/.local/bin/"
         find "$HOME/.local/bin" -maxdepth 1 -type f -exec chmod +x {} + 2>/dev/null || true
         while IFS= read -r -d '' f; do
-            sed -i "s|/home/maksim|$HOME|g" "$f"
-        done < <(grep -rIlZ -- "/home/maksim" "$HOME/.local/bin" 2>/dev/null || true)
+            rel="${f#"$SRC/bin/"}"
+            rewrite_home "$HOME/.local/bin/$rel"
+        done < <(grep -rIlZ -- "/home/maksim" "$SRC/bin" 2>/dev/null || true)
     fi
 
     log "Копирование ~/.local/share (ярлыки mirror-menu)"
@@ -237,8 +254,9 @@ if (( DO_CONFIGS )); then
         mkdir -p "$HOME/.local/share"
         cp -a "$SRC/local_share/." "$HOME/.local/share/"
         while IFS= read -r -d '' f; do
-            sed -i "s|/home/maksim|$HOME|g" "$f"
-        done < <(grep -rIlZ -- "/home/maksim" "$HOME/.local/share" 2>/dev/null || true)
+            rel="${f#"$SRC/local_share/"}"
+            rewrite_home "$HOME/.local/share/$rel"
+        done < <(grep -rIlZ -- "/home/maksim" "$SRC/local_share" 2>/dev/null || true)
     fi
 
     # Shell-конфиги: дефолтные файлы из /etc/skel заменяем с бэкапом,
@@ -254,24 +272,24 @@ if (( DO_CONFIGS )); then
         if [[ "$f" == ".zprofile" ]]; then
             if [[ ! -e "$dst" ]]; then
                 cp -a "$SRC/$f" "$dst"
-                sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+                rewrite_home "$dst"
                 echo "  ~/$f установлен"
             elif grep -q 'start-hyprland' "$dst"; then
                 echo "  ~/$f уже запускает Hyprland — оставляю"
             else
                 cp -a "$dst" "$dst.bak-$STAMP"
                 { printf '\n# --- my-dots: запуск Hyprland на tty1 ---\n'; cat "$SRC/$f"; } >> "$dst"
-                sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+                rewrite_home "$dst"
                 echo "  ~/$f дополнен (бэкап: $dst.bak-$STAMP)"
             fi
         elif [[ ! -e "$dst" ]]; then
             cp -a "$SRC/$f" "$dst"
-            sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+            rewrite_home "$dst"
             echo "  ~/$f установлен"
         elif is_skeleton_file "$f"; then
             cp -a "$dst" "$dst.bak-$STAMP"
             cp -a "$SRC/$f" "$dst"
-            sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+            rewrite_home "$dst"
             echo "  ~/$f заменён (бэкап: $dst.bak-$STAMP)"
         else
             echo "  ~/$f уже есть (пользовательский) — оставляю"
@@ -282,7 +300,7 @@ if (( DO_CONFIGS )); then
         [[ -f "$SRC/$f" ]] || continue
         if [[ ! -e "$HOME/$f" ]]; then
             cp -a "$SRC/$f" "$HOME/$f"
-            sed -i "s|/home/maksim|$HOME|g" "$HOME/$f" 2>/dev/null || true
+            rewrite_home "$HOME/$f"
             echo "  ~/$f установлен"
         else
             echo "  ~/$f уже есть — оставляю"
@@ -323,11 +341,16 @@ if (( DO_SYSTEM )); then
     sudo systemctl enable --now NetworkManager.service 2>/dev/null || true
 
     log "Автологин на tty1 и запуск Hyprland"
-    sudo install -d /etc/systemd/system/getty@tty1.service.d
-    printf '[Service]\nExecStart=\nExecStart=-/usr/bin/agetty --autologin %s --noclear --noissue --nohints --noreset - %%TERM\n' "$TARGET_USER" \
-        | sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null
-    sudo systemctl daemon-reload
-    sudo systemctl enable getty@tty1.service 2>/dev/null || true
+    if (( HYPR_MISSING )) || ! command -v start-hyprland >/dev/null 2>&1; then
+        echo "  Пропускаю автологин: start-hyprland не найден (иначе tty1 не смог бы войти)."
+        echo "  После установки hyprland выполни: ./install.sh --no-packages"
+    else
+        sudo install -d /etc/systemd/system/getty@tty1.service.d
+        printf '[Service]\nExecStart=\nExecStart=-/usr/bin/agetty --autologin %s --noclear --noissue --nohints --noreset - %%TERM\n' "$TARGET_USER" \
+            | sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null
+        sudo systemctl daemon-reload
+        sudo systemctl enable getty@tty1.service 2>/dev/null || true
+    fi
 
     if [[ -x /usr/bin/zsh ]]; then
         sudo chsh -s /usr/bin/zsh "$TARGET_USER" 2>/dev/null || true
@@ -336,7 +359,7 @@ if (( DO_SYSTEM )); then
     log "Команда Caelestia-save (перезапуск установщика из репозитория)"
     chmod +x "$SRC/install.sh" "$SRC/sync-backup.sh" 2>/dev/null || true
     sudo rm -f /usr/local/bin/Caelestia-save
-    printf '#!/usr/bin/env bash\nexec "%s/install.sh" "$@"\n' "$SRC" | sudo tee /usr/local/bin/Caelestia-save >/dev/null
+    printf '#!/usr/bin/env bash\nif [[ $# -eq 0 ]]; then set -- --no-packages; fi\nexec "%s/install.sh" "$@"\n' "$SRC" | sudo tee /usr/local/bin/Caelestia-save >/dev/null
     sudo chmod +x /usr/local/bin/Caelestia-save
 
     log "Пользовательские systemd-юниты"

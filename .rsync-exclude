@@ -51,25 +51,25 @@ Cookies-wal
 History
 History-journal
 History-wal
-"Web Data"
-"Web Data-journal"
-"Web Data-wal"
-"Login Data"
-"Login Data-journal"
-"Login Data-wal"
-"Local Storage"
-"Session Storage"
-"IndexedDB"
-"Safe Browsing*"
+Web Data
+Web Data-journal
+Web Data-wal
+Login Data
+Login Data-journal
+Login Data-wal
+Local Storage
+Session Storage
+IndexedDB
+Safe Browsing*
 databases
 DIPS
 DIPS-wal
 Network
 Sessions
-"Trust Tokens*"
-"Extension State"
-"Extension Rules"
-"Extension Scripts"
+Trust Tokens*
+Extension State
+Extension Rules
+Extension Scripts
 Local State
 drafts.sqlite*
 *.sqlite-wal
@@ -91,8 +91,8 @@ shell_gpt/.sgptrc
 ai-assistant
 mods/mods.yml
 kdeconnect/privateKey.pem
-antigravity/credential-user-scope
-antigravity/plugin-secrets.json
+[Aa]/credential-user-scope
+[Aa]/plugin-secrets.json
 go/telemetry/local/upload.token
 .claude.json
 
@@ -107,6 +107,7 @@ cache
 
 # --- extra secrets (2026-12) ---
 Happ/subs.db
+opencode/api_keys.txt
 opencode/service.json
 opencode/opencode.jsonc.bak*
 obs-websocket
@@ -118,9 +119,9 @@ mirror-menu/devices.conf
 # --- runtime junk / app profiles (2026-12) ---
 Singleton*
 .org.chromium.*
-"Network Persistent State"*
+Network Persistent State*
 @deepseek-ai
-antigravity
+[Aa]ntigravity
 Bionic
 rustdesk
 *.bak-mono

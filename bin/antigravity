@@ -1,0 +1,9 @@
+#!/bin/sh
+# Launch Antigravity without the GNOME keyring password prompt.
+# language_server tries to unlock the login keyring for its auth token unless
+# this "keyring unavailable" marker is fresh; then it uses file-based storage.
+MARKER="$HOME/.gemini/cache/antigravity-keyring-unavailable"
+mkdir -p "$(dirname "$MARKER")"
+printf '%s' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$MARKER"
+chmod 600 "$MARKER"
+exec /var/lib/snapd/snap/bin/antigravity --password-store=basic "$@"

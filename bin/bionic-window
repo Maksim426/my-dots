@@ -1,0 +1,18 @@
+#!/bin/sh
+# SUPER + Space: показать Bionic (AppImage, локальный запуск LLM) как плавающее окно.
+# Фокусит уже открытое окно (и при необходимости делает его плавающим), иначе запускает.
+APP="/home/maksim/Applications/Bionic.AppImage"
+CLASS="ai.elementlabs.bionic"
+
+state=$(hyprctl -j clients 2>/dev/null | jq -r --arg c "$CLASS" '.[] | select(.class == $c) | .floating' | head -n1)
+
+if [ -n "$state" ]; then
+    hyprctl eval "hl.dispatch(hl.dsp.focus({ window = \"class:^${CLASS}$\" }))" >/dev/null 2>&1
+    if [ "$state" != "true" ]; then
+        hyprctl eval "hl.dispatch(hl.dsp.window.float({ window = \"class:^${CLASS}$\" }))" >/dev/null 2>&1
+        hyprctl eval "hl.dispatch(hl.dsp.window.resize({ window = \"class:^${CLASS}$\", x = 1100, y = 750, relative = false }))" >/dev/null 2>&1
+        hyprctl eval "hl.dispatch(hl.dsp.window.center({ window = \"class:^${CLASS}$\" }))" >/dev/null 2>&1
+    fi
+else
+    setsid -f "$APP" --enable-features=UseOzonePlatform --ozone-platform=wayland
+fi
