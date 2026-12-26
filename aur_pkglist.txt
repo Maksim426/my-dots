@@ -18,7 +18,7 @@ hyprdynamicmonitors-bin
 input-remapper-git
 jetbrains-toolbox
 kimi-code
-komi-store
+komi-store-bin
 libcava
 libpamac-flatpak
 mpvpaper
@@ -35,4 +35,3 @@ ttf-rubik-vf
 v2rayn-bin
 vscodium-bin
 webcamoid
-yay
