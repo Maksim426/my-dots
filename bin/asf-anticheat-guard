@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Stop ArchiSteamFarm while a VAC- or BattlEye-protected game is running,
+and start it again after the game exits.
+
+Detection:
+  * BattlEye: BEService/BattlEye/beclient processes (including under Proton).
+  * VAC: game processes carrying SteamAppId/SteamGameId in /proc environ
+    (with a fallback to Steam's gameprocess log), VAC status looked up via
+    Steam Store appdetails and cached locally.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+STEAM = HOME / ".local/share/Steam"
+STATE_DIR = HOME / ".local/share/asf-anticheat-guard"
+CACHE_FILE = STATE_DIR / "vac-cache.json"
+MARKER_FILE = STATE_DIR / "stopped-by-guard"
+LOG_FILE = STATE_DIR / "guard.log"
+GAMEPROCESS_LOG = STEAM / "logs/gameprocess_log.txt"
+LIBRARYFOLDERS = STEAM / "steamapps/libraryfolders.vdf"
+POLL_SECONDS = 1.5
+
+# Fallback if Store API is unreachable for an unknown appid.
+KNOWN_VAC = {
+    10, 20, 30, 40, 50, 60, 70, 80, 100, 130, 150, 190, 210, 220, 240, 280,
+    300, 320, 340, 360, 380, 400, 420, 440, 500, 550, 570, 620, 630, 700,
+    710, 730, 740, 760, 1250, 1300, 1350, 1750, 2200, 2400, 4000, 221100,
+    252490, 291550, 304930, 346110, 578080,
+}
+
+_cache: dict[int, bool] = {}
+_cache_loaded = False
+_failed_until: dict[int, float] = {}
+_game_dir_map: dict[str, int] = {}
+
+
+def log(msg: str) -> None:
+    line = f"{time.strftime('%F %T')} {msg}"
+    print(line, flush=True)
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def notify(title: str, body: str) -> None:
+    try:
+        subprocess.run(
+            ["notify-send", "-a", "ASF", "-u", "low", title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        )
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------- VAC lookup
+
+def load_cache() -> None:
+    global _cache, _cache_loaded
+    if _cache_loaded:
+        return
+    _cache_loaded = True
+    try:
+        raw = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        _cache = {int(k): bool(v) for k, v in raw.items()}
+    except Exception:
+        _cache = {}
+
+
+def save_cache() -> None:
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = CACHE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps({str(k): v for k, v in sorted(_cache.items())}, indent=1) + "\n", encoding="utf-8")
+        os.replace(tmp, CACHE_FILE)
+    except OSError as exc:
+        log(f"cache save failed: {exc}")
+
+
+def fetch_vac(appid: int) -> bool | None:
+    url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l=english&cc=us"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.load(resp)
+    except Exception as exc:
+        log(f"VAC lookup failed for {appid}: {exc}")
+        return None
+    entry = data.get(str(appid)) or {}
+    if not entry.get("success"):
+        return False
+    info = entry.get("data") or {}
+    for cat in info.get("categories") or []:
+        d = str(cat.get("description", "")).lower()
+        if (
+            "valve anti-cheat" in d
+            or "античит valve" in d
+            or ("vac" in d and "anti" in d)
+            or "battleye" in d
+            or "battl-eye" in d
+        ):
+            return True
+    return False
+
+
+def vac_status(appid: int) -> bool:
+    load_cache()
+    if appid in _cache:
+        return _cache[appid]
+    now = time.time()
+    if _failed_until.get(appid, 0) > now:
+        return appid in KNOWN_VAC
+    result = fetch_vac(appid)
+    if result is None:
+        _failed_until[appid] = now + 30
+        return appid in KNOWN_VAC
+    _cache[appid] = result
+    save_cache()
+    log(f"VAC status for appid {appid}: {'yes' if result else 'no'}")
+    return result
+
+
+# ------------------------------------------------------------- game scanning
+
+BE_ROOTS = ("beservice", "battleyelauncher", "battleye", "beclient", "be_service")
+
+# Процессы обвязки запуска (gamescope, Steam Runtime, reaper и т.п.) наследуют
+# SteamAppId от игры и могут жить после её выхода — их нельзя считать игрой.
+INFRA_COMM_PREFIXES = (
+    "gamescope", "steam-runtime-", "steam-launch-wr", "reaper", "pv-", "srt-",
+    "steamwebhelper", "steam", "wineboot", "wineserver", "winemenubuilder",
+)
+INFRA_CMD_MARKERS = (
+    "steam-launch-wrapper", "SteamLinuxRuntime", "/steamrt64/reaper",
+    "steam-runtime-launch-client", "steam-runtime-supervisor", "pv-runtime",
+    "pressure-vessel", "gamescope",
+)
+
+
+def is_infra(comm: str, args: list[str]) -> bool:
+    comm = comm.strip().lower()
+    if comm.startswith(INFRA_COMM_PREFIXES):
+        return True
+    if args:
+        base = re.split(r"[\\/]", args[0])[-1].lower()
+        if base.startswith(INFRA_COMM_PREFIXES):
+            return True
+    joined = " ".join(args)
+    return any(marker in joined for marker in INFRA_CMD_MARKERS)
+
+
+def is_be_name(token: str) -> bool:
+    token = token.strip().strip('"').strip("'")
+    if not token:
+        return False
+    base = re.split(r"[\\/]", token)[-1].lower()
+    if base.endswith(".exe"):
+        base = base[:-4]
+    return base.startswith(BE_ROOTS)
+
+
+def load_installed_games() -> None:
+    """Map common/<install dir>/ prefixes to Steam appids."""
+    global _game_dir_map
+    _game_dir_map = {}
+    libraries = [STEAM]
+    try:
+        vdf = LIBRARYFOLDERS.read_text(encoding="utf-8", errors="ignore")
+        for path in re.findall(r'"path"\s+"([^"]+)"', vdf):
+            p = Path(path)
+            if p not in libraries:
+                libraries.append(p)
+    except OSError:
+        pass
+    for lib in libraries:
+        for manifest in (lib / "steamapps").glob("appmanifest_*.acf"):
+            try:
+                text = manifest.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            m_id = re.search(r'"appid"\s+"(\d+)"', text)
+            m_dir = re.search(r'"installdir"\s+"([^"]+)"', text)
+            if m_id and m_dir:
+                prefix = str(lib / "steamapps/common" / m_dir.group(1)) + "/"
+                _game_dir_map[prefix] = int(m_id.group(1))
+
+
+def installed_appids() -> set[int]:
+    load_installed_games()
+    ids = set(_game_dir_map.values())
+    try:
+        vdf = LIBRARYFOLDERS.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r'"(\d+)"\s+"\d+"', vdf):
+            appid = int(m.group(1))
+            if appid > 100:
+                ids.add(appid)
+    except OSError:
+        pass
+    return ids
+
+
+def scan_proc() -> tuple[set[int], bool]:
+    """Return (Steam appids of running games, BattlEye process detected)."""
+    appids: set[int] = set()
+    battleye = False
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return appids, battleye
+
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        base = f"/proc/{entry}"
+
+        try:
+            raw_cmd = Path(base, "cmdline").read_bytes()
+        except OSError:
+            raw_cmd = b""
+        args = [a.decode("utf-8", "replace") for a in raw_cmd.split(b"\0") if a]
+        try:
+            comm = Path(base, "comm").read_text(errors="replace").strip()
+        except OSError:
+            comm = ""
+        if not battleye and args:
+            for arg in args:
+                if is_be_name(arg):
+                    battleye = True
+                    break
+        if not battleye and comm and is_be_name(comm):
+            battleye = True
+
+        try:
+            raw_env = Path(base, "environ").read_bytes()
+        except OSError:
+            raw_env = b""
+        if raw_env and not is_infra(comm, args):
+            for kv in raw_env.split(b"\0"):
+                if kv.startswith(b"SteamAppId=") or kv.startswith(b"SteamGameId="):
+                    val = kv.split(b"=", 1)[1].strip()
+                    if val.isdigit():
+                        appid = int(val)
+                        if appid > 0:
+                            appids.add(appid)
+
+        if _game_dir_map:
+            try:
+                exe = os.readlink(f"{base}/exe")
+            except OSError:
+                exe = ""
+            if exe:
+                for prefix, appid in _game_dir_map.items():
+                    if exe.startswith(prefix):
+                        appids.add(appid)
+                        break
+    return appids, battleye
+
+
+def scan_gameprocess_log() -> set[int]:
+    """Fallback: appids from Steam's process log whose tracked PIDs are alive."""
+    tracked: dict[int, set[int]] = {}
+    try:
+        lines = GAMEPROCESS_LOG.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return set()
+    for line in lines:
+        m = re.search(r"AppID (\d+) adding PID (\d+)", line)
+        if m:
+            tracked.setdefault(int(m.group(1)), set()).add(int(m.group(2)))
+            continue
+        m = re.search(r"AppID (\d+) no longer tracking PID (\d+)", line)
+        if m:
+            tracked.get(int(m.group(1)), set()).discard(int(m.group(2)))
+            continue
+        m = re.search(r"Remove (\d+) from running list", line)
+        if m:
+            tracked.pop(int(m.group(1)), None)
+    return {
+        appid for appid, pids in tracked.items()
+        if any(os.path.exists(f"/proc/{pid}") for pid in pids)
+    }
+
+
+# ------------------------------------------------------------------- ASF ops
+
+def asf_active() -> bool:
+    try:
+        out = subprocess.run(
+            ["systemctl", "--user", "show", "-p", "ActiveState", "--value", "asf.service"],
+            capture_output=True, text=True, timeout=5,
+        ).stdout.strip()
+        return out in ("active", "activating", "reloading")
+    except Exception:
+        return False
+
+
+def run_systemctl(action: str) -> bool:
+    try:
+        r = subprocess.run(
+            ["systemctl", "--user", action, "asf.service"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if r.returncode != 0:
+            log(f"systemctl {action} asf.service failed: {r.stderr.strip()}")
+            return False
+        return True
+    except Exception as exc:
+        log(f"systemctl {action} asf.service error: {exc}")
+        return False
+
+
+def prefill() -> int:
+    ids = sorted(installed_appids())
+    print(f"Prefilling VAC cache for {len(ids)} installed appids...")
+    load_cache()
+    for appid in ids:
+        if appid not in _cache:
+            res = fetch_vac(appid)
+            if res is None:
+                continue
+            _cache[appid] = res
+            time.sleep(0.15)
+    save_cache()
+    vac = sorted(a for a, v in _cache.items() if v)
+    print(f"VAC-enabled among installed: {vac}")
+    return 0
+
+
+def main() -> int:
+    if "--prefill" in sys.argv:
+        return prefill()
+
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    load_cache()
+    load_installed_games()
+    log("asf-anticheat-guard started")
+    last_reason = ""
+
+    while True:
+        try:
+            appids, battleye = scan_proc()
+            if not appids:
+                appids |= scan_gameprocess_log()
+            vac_ids = sorted(a for a in appids if vac_status(a))
+            suppress = battleye or bool(vac_ids)
+
+            if suppress:
+                reasons = []
+                if battleye:
+                    reasons.append("BattlEye")
+                if vac_ids:
+                    reasons.append("VAC appid " + ",".join(map(str, vac_ids)))
+                reason = " + ".join(reasons)
+                if asf_active():
+                    log(f"anti-cheat detected ({reason}); stopping asf.service")
+                    if run_systemctl("stop"):
+                        MARKER_FILE.touch()
+                        notify("ASF остановлен", f"Запущена игра с античитом ({reason})")
+                        last_reason = reason
+                elif reason != last_reason:
+                    log(f"anti-cheat active ({reason}); asf.service already stopped")
+                    last_reason = reason
+            else:
+                last_reason = ""
+                if MARKER_FILE.exists():
+                    log("anti-cheat games not running; starting asf.service")
+                    if run_systemctl("start"):
+                        try:
+                            MARKER_FILE.unlink()
+                        except FileNotFoundError:
+                            pass
+                        notify("ASF запущен", "Игра с античитом закрыта")
+        except Exception as exc:  # noqa: BLE001
+            log(f"error: {exc!r}")
+        time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

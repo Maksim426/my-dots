@@ -125,7 +125,8 @@ if (( DO_PACKAGES )); then
     mapfile -t ALL_PKGS < <(
         cat "$SRC/pkglist.txt" "$SRC/aur_pkglist.txt" \
         | sed -e 's/#.*//' -e 's/[[:space:]]//g' \
-        | awk 'NF && !seen[$0]++'
+        | awk 'NF && !seen[$0]++' \
+        | grep -vxE 'yay|yay-bin'
     )
     REPO_PKGS=()
     AUR_PKGS=()
@@ -219,19 +220,56 @@ if (( DO_CONFIGS )); then
     if [[ -d "$SRC/local_share" ]]; then
         mkdir -p "$HOME/.local/share"
         cp -a "$SRC/local_share/." "$HOME/.local/share/"
+        while IFS= read -r -d '' f; do
+            sed -i "s|/home/maksim|$HOME|g" "$f"
+        done < <(grep -rIlZ -- "/home/maksim" "$HOME/.local/share" 2>/dev/null || true)
     fi
 
-    # Shell-конфиги кладём только если их ещё нет — чтобы не затереть
-    # существующие секреты (например, COARENA_API_KEY в ~/.zshrc).
+    # Shell-конфиги: дефолтные файлы из /etc/skel заменяем с бэкапом,
+    # пользовательские (например, с API-ключами) не трогаем.
     log "Shell-конфиги"
-    for f in .bashrc .bash_profile .bash_logout .zshrc .zprofile .profile .gitconfig; do
+    is_skeleton_file() {
+        local name="$1"
+        [[ -f "/etc/skel/$name" ]] && cmp -s "$HOME/$name" "/etc/skel/$name"
+    }
+    for f in .bashrc .bash_profile .profile .zshrc .zprofile; do
         [[ -f "$SRC/$f" ]] || continue
-        if [[ -e "$HOME/$f" ]]; then
-            echo "  ~/$f уже есть — пропускаю"
+        dst="$HOME/$f"
+        if [[ "$f" == ".zprofile" ]]; then
+            if [[ ! -e "$dst" ]]; then
+                cp -a "$SRC/$f" "$dst"
+                sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+                echo "  ~/$f установлен"
+            elif grep -q 'start-hyprland' "$dst"; then
+                echo "  ~/$f уже запускает Hyprland — оставляю"
+            else
+                cp -a "$dst" "$dst.bak-$STAMP"
+                { printf '\n# --- my-dots: запуск Hyprland на tty1 ---\n'; cat "$SRC/$f"; } >> "$dst"
+                sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+                echo "  ~/$f дополнен (бэкап: $dst.bak-$STAMP)"
+            fi
+        elif [[ ! -e "$dst" ]]; then
+            cp -a "$SRC/$f" "$dst"
+            sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+            echo "  ~/$f установлен"
+        elif is_skeleton_file "$f"; then
+            cp -a "$dst" "$dst.bak-$STAMP"
+            cp -a "$SRC/$f" "$dst"
+            sed -i "s|/home/maksim|$HOME|g" "$dst" 2>/dev/null || true
+            echo "  ~/$f заменён (бэкап: $dst.bak-$STAMP)"
         else
+            echo "  ~/$f уже есть (пользовательский) — оставляю"
+        fi
+    done
+
+    for f in .bash_logout .gitconfig; do
+        [[ -f "$SRC/$f" ]] || continue
+        if [[ ! -e "$HOME/$f" ]]; then
             cp -a "$SRC/$f" "$HOME/$f"
             sed -i "s|/home/maksim|$HOME|g" "$HOME/$f" 2>/dev/null || true
             echo "  ~/$f установлен"
+        else
+            echo "  ~/$f уже есть — оставляю"
         fi
     done
 fi

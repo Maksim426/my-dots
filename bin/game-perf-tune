@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Держит комфортные настройки графики для Drunken Goddess Reflux (UE).
+
+Игра при выходе перезаписывает GameUserSettings.ini своими значениями,
+поэтому скрипт периодически возвращает низкие настройки, когда игра не запущена.
+Отключить: systemctl --user disable --now game-perf-tune.service
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+
+INI = (
+    "/home/maksim/.local/share/Steam/steamapps/compatdata/4150720/pfx/"
+    "drive_c/users/steamuser/AppData/Local/PUKEY_GODDESS_SHOT_TRICK/"
+    "Saved/Config/Windows/GameUserSettings.ini"
+)
+GAME_RE = "PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe"
+
+# Низкое качество + 50% внутреннее разрешение с апскейлом (TSR).
+TARGET = {
+    "sg.ResolutionQuality": "50",
+    "sg.ViewDistanceQuality": "0",
+    "sg.AntiAliasingQuality": "2",  # TSR для апскейла
+    "sg.ShadowQuality": "0",
+    "sg.GlobalIlluminationQuality": "0",
+    "sg.ReflectionQuality": "0",
+    "sg.PostProcessQuality": "0",
+    "sg.TextureQuality": "1",
+    "sg.EffectsQuality": "0",
+    "sg.FoliageQuality": "0",
+    "sg.ShadingQuality": "0",
+    "sg.LandscapeQuality": "0",
+    "bUseVSync": "True",
+    "FrameRateLimit": "60.000000",
+    "FullscreenMode": "1",
+    "ResolutionSizeX": "1920",
+    "ResolutionSizeY": "1200",
+}
+
+
+def game_running() -> bool:
+    return subprocess.run(
+        ["pgrep", "-f", GAME_RE], capture_output=True
+    ).returncode == 0
+
+
+def patch() -> bool:
+    if not os.path.exists(INI):
+        return False
+    with open(INI, "r", encoding="utf-8", errors="replace") as f:
+        text = f.read()
+
+    changed = False
+    for key, value in TARGET.items():
+        pattern = re.compile(rf"^{re.escape(key)}=.*$", re.MULTILINE)
+        new_text, n = pattern.subn(f"{key}={value}", text)
+        if n and new_text != text:
+            text = new_text
+            changed = True
+
+    if changed:
+        with open(INI, "w", encoding="utf-8") as f:
+            f.write(text)
+        subprocess.run(
+            [
+                "notify-send", "-a", "Игры",
+                "Drunken Goddess Reflux: включены низкие настройки",
+                "50% внутреннего разрешения + Low. Перезапусти игру.",
+            ],
+            capture_output=True,
+        )
+    return changed
+
+
+def main() -> None:
+    if "--watch" not in sys.argv:
+        if not game_running():
+            patch()
+        return
+
+    while True:
+        try:
+            if not game_running():
+                if patch():
+                    print(time.strftime("%F %T"), "settings normalized", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print("error:", exc, flush=True)
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    main()

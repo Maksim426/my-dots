@@ -1,0 +1,802 @@
+#!/usr/bin/env python3
+"""Mono-Generated: автоматическая ч/б (grayscale) тема иконок для Linux.
+
+Собирает все иконки из системных тем и пользовательских hicolor в
+~/.local/share/icons/Mono-Generated, переводя SVG и PNG в оттенки серого.
+Инкрементальный режим sync обновляет только новые/изменённые иконки —
+его можно запускать по таймеру systemd (mono-icons.timer).
+"""
+from __future__ import annotations
+
+import colorsys
+import fcntl
+import gzip
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from PIL import Image, ImageColor
+
+HOME = Path.home()
+OUT = HOME / ".local/share/icons/Mono-Generated"
+STATE = HOME / ".local/state/mono-icons"
+MANIFEST = STATE / "manifest.json"
+LOCK = STATE / "lock"
+LOG = STATE / "sync.log"
+CACHE = HOME / ".cache/mono-icons"
+
+# Порядок важен: первый источник, в котором есть относительный путь, побеждает.
+SOURCES = [
+    HOME / ".local/share/icons/hicolor",
+    HOME / ".local/share/flatpak/exports/share/icons/hicolor",
+    Path("/var/lib/flatpak/exports/share/icons/hicolor"),
+    Path("/usr/share/icons/Papirus-Dark"),
+    Path("/usr/share/icons/Papirus"),
+    Path("/usr/share/icons/hicolor"),
+    Path("/usr/share/icons/Adwaita"),
+    Path("/usr/share/icons/breeze-dark"),
+]
+
+SKIP_NAMES = {"index.theme", "icon-theme.cache"}
+ICON_EXTS = {".svg", ".svgz", ".png", ".jpg", ".jpeg", ".webp", ".xpm", ".ico", ".cur", ""}
+IMG_EXTS = {".svg", ".svgz", ".png", ".jpg", ".jpeg", ".webp"}
+
+# «Точные» иконки и .desktop-файлы с абсолютными путями к иконкам
+USER_ICONS = HOME / ".local/share/icons"
+BACKUP_DIR = USER_ICONS / ".mono-originals"
+APP_DIR = HOME / ".local/share/applications"
+APP_BACKUP = APP_DIR / ".mono-backup"
+ABS_OUT = OUT / ".absolute"
+SYS_APP_DIR = Path("/usr/share/applications")
+
+# ---------------------------------------------------------------- SVG helpers
+RE_URL = re.compile(r"url\(\s*#[^)]*\)")
+RE_HREF = re.compile(r"((?:xlink:)?href\s*=\s*[\"'])#[^\"']*([\"'])")
+RE_RGB = re.compile(r"rgba?\(\s*([^)]*)\)")
+RE_HSL = re.compile(r"hsla?\(\s*([^)]*)\)")
+RE_HEX = re.compile(r"#([0-9a-fA-F]{3,8})\b")
+RE_NAMED = re.compile(
+    r"((?:fill|stroke|stop-color|color|flood-color|lighting-color|solid-color)\s*[:=]\s*[\"']?\s*)([a-zA-Z]+)"
+)
+NAMED = {k.lower(): v for k, v in ImageColor.colormap.items()}
+SKIP_WORDS = {"none", "currentcolor", "transparent", "inherit", "initial", "unset", "url"}
+
+
+def _gray_hex(token: str) -> str:
+    h = token.lstrip("#")
+    if len(h) in (3, 4):
+        h = "".join(c * 2 for c in h)
+    if len(h) == 6:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        a = ""
+    elif len(h) == 8:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        a = h[6:8]
+    else:
+        return "#" + h
+    y = int(round(0.299 * r + 0.587 * g + 0.114 * b))
+    return f"#{y:02x}{y:02x}{y:02x}{a}"
+
+
+def _parse_alpha(part: str) -> float:
+    part = part.strip()
+    if part.endswith("%"):
+        return max(0.0, min(1.0, float(part[:-1]) / 100.0))
+    return max(0.0, min(1.0, float(part)))
+
+
+def _split_args(body: str):
+    body = body.strip()
+    alpha = None
+    if "/" in body:
+        main, alpha = body.split("/", 1)
+    else:
+        main = body
+    parts = [p for p in re.split(r"[\s,]+", main.strip()) if p]
+    return parts, alpha
+
+
+def _gray_rgb_func(m: re.Match) -> str:
+    try:
+        parts, alpha = _split_args(m.group(1))
+        if len(parts) == 4 and alpha is None:
+            alpha = parts[3]
+            parts = parts[:3]
+        if len(parts) < 3:
+            return m.group(0)
+
+        def comp(p: str) -> float:
+            if p.endswith("%"):
+                return max(0.0, min(255.0, float(p[:-1]) * 2.55))
+            return max(0.0, min(255.0, float(p)))
+
+        r, g, b = comp(parts[0]), comp(parts[1]), comp(parts[2])
+        y = int(round(0.299 * r + 0.587 * g + 0.114 * b))
+        if alpha is not None:
+            return f"rgba({y},{y},{y},{_parse_alpha(alpha):.3f})"
+        return f"rgb({y},{y},{y})"
+    except Exception:
+        return m.group(0)
+
+
+def _gray_hsl_func(m: re.Match) -> str:
+    try:
+        parts, alpha = _split_args(m.group(1))
+        if len(parts) == 4 and alpha is None:
+            alpha = parts[3]
+            parts = parts[:3]
+        if len(parts) < 3:
+            return m.group(0)
+        light = parts[2]
+        if light.endswith("%"):
+            lv = max(0.0, min(1.0, float(light[:-1]) / 100.0))
+        else:
+            lv = max(0.0, min(1.0, float(light)))
+        y = int(round(lv * 255))
+        if alpha is not None:
+            return f"rgba({y},{y},{y},{_parse_alpha(alpha):.3f})"
+        return f"rgb({y},{y},{y})"
+    except Exception:
+        return m.group(0)
+
+
+def _gray_named(m: re.Match) -> str:
+    name = m.group(2)
+    if name.lower() in SKIP_WORDS:
+        return m.group(0)
+    hexv = NAMED.get(name.lower())
+    if not hexv:
+        return m.group(0)
+    return m.group(1) + _gray_hex(hexv)
+
+
+RE_DATA_URI = re.compile(r"data:image/([a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)")
+
+
+def _gray_data_uri(m: re.Match) -> str:
+    import base64
+
+    mime = m.group(1).lower()
+    try:
+        raw = base64.b64decode(m.group(2))
+        if mime == "svg+xml":
+            out = svg_to_gray(raw)
+            new_mime = "image/svg+xml"
+        elif mime == "png":
+            out = png_to_gray(raw)
+            new_mime = "image/png"
+        else:
+            import io
+
+            im = Image.open(io.BytesIO(raw)).convert("RGBA")
+            l = im.convert("L")
+            new_im = Image.merge("RGBA", (l, l, l, im.getchannel("A")))
+            buf = io.BytesIO()
+            new_im.save(buf, format="PNG")
+            out = buf.getvalue()
+            new_mime = "image/png"
+        return f"data:{new_mime};base64," + base64.b64encode(out).decode("ascii")
+    except Exception:
+        return m.group(0)
+
+
+def svg_to_gray(data: bytes) -> bytes:
+    text = data.decode("utf-8", errors="replace")
+    text = RE_DATA_URI.sub(_gray_data_uri, text)
+    masks: list[str] = []
+
+    def mask(m: re.Match) -> str:
+        masks.append(m.group(0))
+        return f"\x00M{len(masks) - 1}\x00"
+
+    text = RE_URL.sub(mask, text)
+    text = RE_HREF.sub(mask, text)
+    text = RE_RGB.sub(_gray_rgb_func, text)
+    text = RE_HSL.sub(_gray_hsl_func, text)
+    text = RE_NAMED.sub(_gray_named, text)
+    text = RE_HEX.sub(lambda m: _gray_hex(m.group(0)), text)
+    for i, orig in enumerate(masks):
+        text = text.replace(f"\x00M{i}\x00", orig)
+    return text.encode("utf-8")
+
+
+def png_to_gray(data: bytes) -> bytes:
+    import io
+
+    im = Image.open(io.BytesIO(data))
+    im.load()
+    if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+        rgba = im.convert("RGBA")
+        l = rgba.convert("L")
+        r, g, b, a = l.copy(), l.copy(), l.copy(), rgba.getchannel("A")
+        out = Image.merge("RGBA", (r, g, b, a))
+    else:
+        out = im.convert("RGB").convert("L").convert("RGB")
+    buf = io.BytesIO()
+    out.save(buf, format="PNG", compress_level=6)
+    return buf.getvalue()
+
+
+def transform_bytes(raw: bytes, ext: str) -> bytes:
+    ext = ext.lower()
+    if ext == ".svg":
+        return svg_to_gray(raw)
+    if ext == ".svgz":
+        try:
+            return gzip.compress(svg_to_gray(gzip.decompress(raw)), compresslevel=6)
+        except Exception:
+            return raw
+    if ext == ".png":
+        try:
+            return png_to_gray(raw)
+        except Exception:
+            return raw
+    if ext in (".jpg", ".jpeg", ".webp"):
+        import io
+
+        try:
+            im = Image.open(io.BytesIO(raw)).convert("RGBA")
+            l = im.convert("L")
+            new_im = Image.merge("RGBA", (l, l, l, im.getchannel("A")))
+            buf = io.BytesIO()
+            new_im.save(buf, format="PNG")
+            return buf.getvalue()
+        except Exception:
+            return raw
+    # xpm / ico / cur / пустые расширения и прочее — копируем как есть
+    return raw
+
+
+def transform_file(real: str) -> bytes:
+    p = Path(real)
+    try:
+        raw = p.read_bytes()
+    except Exception:
+        return b""
+    return transform_bytes(raw, p.suffix.lower())
+
+
+# ---------------------------------------------------------------- theme scan
+def _is_under(path: Path, root: Path) -> bool:
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def scan_sources():
+    """Возвращает (files, dir_links, sections, header_attrs)."""
+    files: dict[str, tuple[str, int, int]] = {}
+    dir_links: dict[str, str] = {}
+    sections: dict[str, str] = {}
+    header_attrs: dict[str, str] = {}
+    src_roots = [s for s in SOURCES if s.is_dir()]
+
+    for src in src_roots:
+        for root, dirs, fs in os.walk(src, followlinks=False):
+            rootp = Path(root)
+            # симлинки-директории: не заходим, запоминаем как алиас
+            for d in list(dirs):
+                p = rootp / d
+                if p.is_symlink():
+                    dirs.remove(d)
+                    rel_d = str(p.relative_to(src))
+                    tgt = Path(os.path.realpath(p))
+                    if tgt.is_dir():
+                        for s2 in src_roots:
+                            if _is_under(tgt, s2):
+                                dir_links.setdefault(rel_d, str(tgt.relative_to(s2)))
+                                break
+            for f in fs:
+                if f in SKIP_NAMES:
+                    continue
+                p = rootp / f
+                rel = str(p.relative_to(src))
+                if rel in files:
+                    continue
+                real = os.path.realpath(p)
+                if not os.path.isfile(real):
+                    continue
+                st = os.stat(real)
+                files[rel] = (real, st.st_mtime_ns, st.st_size)
+
+        idx = src / "index.theme"
+        if idx.is_file():
+            try:
+                cur = None
+                for line in idx.read_text(encoding="utf-8", errors="replace").splitlines():
+                    s = line.strip()
+                    if s.startswith("[") and s.endswith("]"):
+                        cur = s[1:-1]
+                        if cur != "Icon Theme":
+                            sections.setdefault(cur, "")
+                        continue
+                    if not s:
+                        continue
+                    if cur == "Icon Theme":
+                        if "=" in s:
+                            k, v = s.split("=", 1)
+                            header_attrs.setdefault(k.strip(), v.strip())
+                    elif cur is not None and cur in sections and not sections[cur]:
+                        # сохраняем блок секции целиком
+                        sections[cur] = ""
+            except Exception:
+                pass
+    return files, dir_links, sections, header_attrs
+
+
+def parse_sections():
+    """Собирает секции index.theme из всех источников (первый победил)."""
+    sections: dict[str, list[str]] = {}
+    header: dict[str, str] = {}
+    for src in SOURCES:
+        idx = src / "index.theme"
+        if not idx.is_file():
+            continue
+        try:
+            text = idx.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        cur = None
+        buf: list[str] = []
+        for line in text.splitlines():
+            s = line.rstrip()
+            st = s.strip()
+            if st.startswith("[") and st.endswith("]"):
+                if cur is not None and cur != "Icon Theme" and cur not in sections:
+                    sections[cur] = buf[:]
+                elif cur == "Icon Theme" and buf:
+                    for ln in buf:
+                        if "=" in ln and not ln.startswith("#"):
+                            k, v = ln.split("=", 1)
+                            header.setdefault(k.strip(), v.strip())
+                cur = st[1:-1]
+                buf = []
+            elif cur is not None and st:
+                buf.append(s)
+        if cur is not None and cur != "Icon Theme" and cur not in sections:
+            sections[cur] = buf[:]
+        elif cur == "Icon Theme" and buf:
+            for ln in buf:
+                if "=" in ln and not ln.startswith("#"):
+                    k, v = ln.split("=", 1)
+                    header.setdefault(k.strip(), v.strip())
+    return sections, header
+
+
+def build_index_theme(out_dirs: set[str]) -> str:
+    sections, header = parse_sections()
+    # оставляем только секции, чьи каталоги реально есть в теме
+    included = {k: v for k, v in sections.items() if k in out_dirs}
+    # для каталогов без секции синтезируем минимальное описание
+    for d in sorted(out_dirs - set(included)):
+        parts = d.split("/")
+        size = 16
+        m = re.match(r"(\d+)x(\d+)", parts[0])
+        if m:
+            size = int(m.group(1))
+        ctx = "Applications"
+        if len(parts) > 1:
+            ctx = {
+                "apps": "Applications",
+                "actions": "Actions",
+                "places": "Places",
+                "devices": "Devices",
+                "status": "Status",
+                "categories": "Categories",
+                "mimetypes": "MimeTypes",
+                "panel": "Panel",
+                "emblems": "Emblems",
+                "notifications": "Notifications",
+                "animations": "Animations",
+                "intl": "International",
+                "apps@2x": "Applications",
+            }.get(parts[1], parts[1].capitalize())
+        typ = "Scalable" if any(f.endswith(".svg") for f in []) else "Threshold"
+        included[d] = [f"Size={size}", f"Context={ctx}", f"Type=Threshold"] if "symbolic" not in d else [f"Size={size}", f"Context={ctx}", "Type=Scalable"]
+    dirs = sorted(included)
+    lines = [
+        "[Icon Theme]",
+        "Name=Mono-Generated",
+        "Comment=Automatic grayscale (B&W) conversion of system icon themes",
+        "Inherits=hicolor",
+        "Example=folder",
+        "FollowsColorScheme=true",
+        "",
+        "Directories=" + ",".join(dirs),
+        "",
+    ]
+    for d in dirs:
+        lines.append(f"[{d}]")
+        for ln in included[d]:
+            lines.append(ln)
+        lines.extend(["", ""])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+# ---------------------------------------------------------------- main sync
+def log(msg: str) -> None:
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        if LOG.exists() and LOG.stat().st_size > 256 * 1024:
+            LOG.write_text("")
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
+    except Exception:
+        pass
+
+
+def load_manifest() -> dict:
+    try:
+        return json.loads(MANIFEST.read_text())
+    except Exception:
+        return {"files": {}, "dir_links": {}}
+
+
+def save_manifest(m: dict) -> None:
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = MANIFEST.with_suffix(".tmp")
+    tmp.write_text(json.dumps(m, ensure_ascii=False))
+    os.replace(tmp, MANIFEST)
+
+
+def write_atomic(dest: Path, data: bytes) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".monotmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, dest)
+
+
+def write_text_atomic(dest: Path, text: str) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".monotmp")
+    tmp.write_text(text, encoding="utf-8", errors="surrogateescape")
+    os.replace(tmp, dest)
+
+
+def sync_loose(old: dict, full: bool):
+    """Перекрашивает «россыпь» иконок в ~/.local/share/icons (opencode.png и т.п.)."""
+    new: dict = {} if full else dict(old.get("loose", {}))
+    if not USER_ICONS.is_dir():
+        return new, 0
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    for k in list(new):
+        if not Path(k).is_file():
+            new.pop(k, None)
+    changed = 0
+    for p in sorted(USER_ICONS.iterdir()):
+        if p.name.startswith(".") or p.is_symlink() or not p.is_file():
+            continue
+        if p.suffix.lower() not in IMG_EXTS:
+            continue
+        try:
+            st = p.stat()
+            sig = [st.st_mtime_ns, st.st_size]
+            rec = new.get(str(p))
+            if not full and rec and rec.get("generated") == sig and Path(rec.get("backup", "")).is_file():
+                continue
+            raw = p.read_bytes()
+            if not raw:
+                continue
+            backup = BACKUP_DIR / p.name
+            backup.write_bytes(raw)
+            write_atomic(p, transform_bytes(raw, p.suffix))
+            st2 = p.stat()
+            new[str(p)] = {"backup": str(backup), "generated": [st2.st_mtime_ns, st2.st_size]}
+            changed += 1
+        except Exception as e:  # noqa: BLE001
+            log(f"ERROR loose {p}: {e}")
+    return new, changed
+
+
+def _icon_path_from_line(line: str) -> str | None:
+    if not line.startswith("Icon="):
+        return None
+    val = line[5:].strip()
+    if val.startswith("file://"):
+        from urllib.parse import unquote, urlparse
+
+        val = unquote(urlparse(val).path)
+    if not val.startswith("/"):
+        return None
+    return val
+
+
+def sync_desktop(old: dict, full: bool):
+    """Ч/б версии для иконок, на которые .desktop-файлы ссылаются абсолютным путём."""
+    import hashlib
+
+    abs_new: dict = {} if full else dict(old.get("abs", {}))
+    desk_new: dict = {} if full else dict(old.get("desktop", {}))
+    changed = 0
+    ABS_OUT.mkdir(parents=True, exist_ok=True)
+    APP_BACKUP.mkdir(parents=True, exist_ok=True)
+
+    def ensure_abs_icon(src: str, refresh: bool = False) -> str | None:
+        nonlocal changed
+        p = Path(src)
+        if not p.is_file() or p.suffix.lower() not in IMG_EXTS:
+            return None
+        key = hashlib.sha1(str(p).encode("utf-8", errors="surrogateescape")).hexdigest()[:16]
+        dest = ABS_OUT / (key + p.suffix.lower())
+        if not refresh:
+            rec = abs_new.get(src)
+            if rec and Path(rec[2]).is_file() and rec[0] == p.stat().st_mtime_ns and rec[1] == p.stat().st_size:
+                return rec[2]
+        st = p.stat()
+        try:
+            write_atomic(dest, transform_file(src))
+            abs_new[src] = [st.st_mtime_ns, st.st_size, str(dest)]
+            changed += 1
+            return str(dest)
+        except Exception as e:  # noqa: BLE001
+            log(f"ERROR abs {src}: {e}")
+            return None
+
+    # обновляем ранее сгенерированные копии, если исходник изменился
+    for src, rec in list(abs_new.items()):
+        p = Path(src)
+        if not p.is_file():
+            continue
+        try:
+            st = p.stat()
+            dest = Path(rec[2])
+            if full or rec[0] != st.st_mtime_ns or rec[1] != st.st_size or not dest.is_file():
+                write_atomic(dest, transform_file(src))
+                abs_new[src] = [st.st_mtime_ns, st.st_size, str(dest)]
+                changed += 1
+        except Exception as e:  # noqa: BLE001
+            log(f"ERROR abs refresh {src}: {e}")
+
+    def rewrite_desktop(f: Path, is_override: bool = False) -> bool:
+        nonlocal changed
+        try:
+            text = f.read_text(encoding="utf-8", errors="surrogateescape")
+        except Exception:
+            return False
+        had_trailing_nl = text.endswith("\n")
+        lines = text.splitlines()
+        new_lines = []
+        modified = False
+        for ln in lines:
+            val = _icon_path_from_line(ln)
+            if val is not None and not val.startswith(str(OUT) + os.sep):
+                dest = ensure_abs_icon(val)
+                if dest:
+                    ln = "Icon=" + dest
+                    modified = True
+            new_lines.append(ln)
+        if not modified:
+            return False
+        backup = APP_BACKUP / (f.name + (".sys" if is_override else ""))
+        if not is_override and not backup.exists():
+            try:
+                shutil.copy2(f, backup)
+            except Exception:
+                backup.write_bytes(f.read_bytes())
+        out_text = "\n".join(new_lines) + ("\n" if had_trailing_nl else "")
+        write_text_atomic(f, out_text)
+        desk_new[str(f)] = {"override": is_override}
+        changed += 1
+        return True
+
+    # 1) пользовательские .desktop
+    if APP_DIR.is_dir():
+        for k in list(desk_new):
+            if not Path(k).is_file():
+                desk_new.pop(k, None)
+        for f in sorted(APP_DIR.glob("*.desktop")):
+            rewrite_desktop(f)
+
+    # 2) системные .desktop с абсолютными путями → override в ~/.local/share/applications
+    if SYS_APP_DIR.is_dir():
+        for f in sorted(SYS_APP_DIR.glob("*.desktop")):
+            target = APP_DIR / f.name
+            if target.exists():
+                continue
+            try:
+                text = f.read_text(encoding="utf-8", errors="surrogateescape")
+            except Exception:
+                continue
+            if not any(_icon_path_from_line(ln) for ln in text.splitlines()):
+                continue
+            try:
+                tmp = target
+                target.write_text(text, encoding="utf-8", errors="surrogateescape")
+                if rewrite_desktop(target, is_override=True):
+                    pass
+                else:
+                    target.unlink()
+            except Exception as e:  # noqa: BLE001
+                log(f"ERROR sys desktop {f}: {e}")
+    return desk_new, abs_new, changed
+
+
+def sync(rebuild: bool = False, quiet: bool = False) -> int:
+    STATE.mkdir(parents=True, exist_ok=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    lockf = open(LOCK, "w")
+    try:
+        fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        if not quiet:
+            print("mono-icons: другой процесс уже выполняется")
+        return 0
+
+    t0 = time.time()
+    if rebuild or not OUT.is_dir() or not MANIFEST.is_file():
+        if OUT.exists():
+            shutil.rmtree(OUT)
+        OUT.mkdir(parents=True, exist_ok=True)
+        old = {"files": {}, "dir_links": {}}
+        full = True
+    else:
+        old = load_manifest()
+        full = False
+
+    files, dir_links, _sections, _header = scan_sources()
+    old_files: dict = old.get("files", {})
+    new_files: dict = {}
+    to_process: list[tuple[str, str, int, int]] = []
+
+    for rel, (real, mtime, size) in files.items():
+        new_files[rel] = [real, mtime, size]
+        dest = OUT / rel
+        prev = old_files.get(rel)
+        if full or prev is None or prev[0] != real or prev[1] != mtime or prev[2] != size or not dest.is_file():
+            to_process.append((rel, real, mtime, size))
+
+    # удалить исчезнувшие файлы
+    removed = 0
+    if not full:
+        for rel in old_files:
+            if rel not in files:
+                try:
+                    (OUT / rel).unlink()
+                    removed += 1
+                except FileNotFoundError:
+                    pass
+
+    # трансформация с кэшем по реальному файлу
+    content_cache: dict[str, bytes] = {}
+    unique: dict[str, str] = {}
+    for rel, real, mtime, size in to_process:
+        unique.setdefault(real, rel)
+
+    # параллельная обработка (Pillow освобождает GIL; SVG быстрые)
+    keys = list(unique.keys())
+    results: dict[str, bytes] = {}
+    workers = min(8, os.cpu_count() or 4)
+
+    def work(real: str):
+        try:
+            return real, transform_file(real)
+        except Exception as e:  # noqa: BLE001
+            log(f"ERROR {real}: {e}")
+            try:
+                return real, Path(real).read_bytes()
+            except Exception:
+                return real, b""
+
+    if keys:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            for real, data in ex.map(work, keys):
+                results[real] = data
+
+    processed = 0
+    for rel, real, mtime, size in to_process:
+        data = results.get(real)
+        if data is None:
+            continue
+        try:
+            write_atomic(OUT / rel, data)
+            processed += 1
+        except Exception as e:  # noqa: BLE001
+            log(f"ERROR write {rel}: {e}")
+
+    # симлинки-каталоги
+    old_links: dict = old.get("dir_links", {})
+    for rel, tgt in dir_links.items():
+        dst = OUT / rel
+        if dst.is_symlink():
+            try:
+                if os.readlink(dst) == tgt:
+                    continue
+            except OSError:
+                pass
+            dst.unlink()
+        elif dst.exists():
+            continue
+        target = OUT / tgt
+        if target.is_dir():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(os.path.relpath(target, dst.parent), dst)
+    for rel in old_links:
+        if rel not in dir_links:
+            dst = OUT / rel
+            if dst.is_symlink():
+                dst.unlink()
+
+    # «россыпь» иконок и .desktop с абсолютными путями
+    loose_new, loose_changed = sync_loose(old, full)
+    desktop_new, abs_new, desktop_changed = sync_desktop(old, full)
+    processed += loose_changed + desktop_changed
+
+    # index.theme
+    out_dirs: set[str] = set()
+    for root, ds, fs in os.walk(OUT, followlinks=False):
+        rp = Path(root)
+        for d in list(ds):
+            p = rp / d
+            if p.is_symlink():
+                continue
+            if d.startswith("."):
+                ds.remove(d)
+                continue
+            out_dirs.add(str(p.relative_to(OUT)))
+    # каталоги, содержащие только симлинк-подкаталоги, тоже включим
+    for rel in dir_links:
+        out_dirs.add(rel)
+    idx_text = build_index_theme(out_dirs)
+    idx_path = OUT / "index.theme"
+    idx_changed = (not idx_path.is_file()) or idx_path.read_text(encoding="utf-8", errors="replace") != idx_text
+    if idx_changed:
+        idx_path.write_text(idx_text, encoding="utf-8")
+    cache_file = OUT / "icon-theme.cache"
+    if cache_file.exists():
+        try:
+            cache_file.unlink()
+        except OSError:
+            pass
+
+    save_manifest({
+        "files": new_files,
+        "dir_links": dir_links,
+        "loose": loose_new,
+        "desktop": desktop_new,
+        "abs": abs_new,
+    })
+
+    changed = processed + removed > 0 or idx_changed or full
+    if changed and shutil.which("gtk-update-icon-cache"):
+        try:
+            subprocess.run(
+                ["gtk-update-icon-cache", "-f", "-t", "-q", str(OUT)],
+                timeout=180,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception:
+            pass
+
+    dt = time.time() - t0
+    msg = (
+        f"mono-icons: {'FULL ' if full else ''}processed={processed} removed={removed} "
+        f"total={len(new_files)} changed={changed} time={dt:.1f}s"
+    )
+    log(msg)
+    if not quiet or changed:
+        print(msg)
+    return 0
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    quiet = "--quiet" in args
+    rebuild = "--rebuild" in args or "rebuild" in args
+    if "status" in args:
+        m = load_manifest()
+        print(f"out={OUT} files={len(m.get('files', {}))} exists={OUT.is_dir()}")
+        return 0
+    return sync(rebuild=rebuild, quiet=quiet)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
