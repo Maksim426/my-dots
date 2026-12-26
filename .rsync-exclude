@@ -125,3 +125,6 @@ Bionic
 rustdesk
 *.bak-mono
 *.bak-super-o
+*.bak-*
+*.bak_*
+*.bak2

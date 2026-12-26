@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync Steam game launch options (universal launcher wrapper)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/steam-launch-options-sync

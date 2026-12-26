@@ -4,8 +4,6 @@ hl.config({
     decoration = {
         rounding = vars.windowRounding,
         rounding_power = vars.windowRoundingPower,
-        -- Глобальный ч/б фильтр для всей ОС (все приложения и обои в оттенках серого)
-        screen_shader = "/home/maksim/.config/hypr/shaders/grayscale.frag",
 
         blur = {
             enabled           = vars.blurEnabled,
