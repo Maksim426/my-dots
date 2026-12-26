@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# clockwork — диагностика и обслуживание Linux
+set -uo pipefail
+
+if [ -t 1 ]; then
+  R=$'\033[31m'; G=$'\033[32m'; Y=$'\033[33m'; B=$'\033[1m'; D=$'\033[2m'; N=$'\033[0m'
+else
+  R=''; G=''; Y=''; B=''; D=''; N=''
+fi
+
+WARN=0; FAIL=0; QUIET=0
+PROBLEMS=()
+
+ok()   { [ "$QUIET" = 1 ] || printf '  %s✔%s %s\n' "$G" "$N" "$*"; }
+warn() { WARN=$((WARN+1)); PROBLEMS+=("$*"); printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
+bad()  { FAIL=$((FAIL+1)); PROBLEMS+=("$*"); printf '  %s✘%s %s\n' "$R" "$N" "$*"; }
+info() { [ "$QUIET" = 1 ] || printf '  %s·%s %s\n' "$D" "$N" "$*"; }
+sec()  { [ "$QUIET" = 1 ] || printf '\n%s%s%s\n' "$B" "$*" "$N"; }
+
+usage() {
+  cat <<'EOF'
+clockwork — контроль состояния системы
+
+  clockwork              диагностика (код 0 — всё ок, 1 — замечания, 2 — проблемы)
+  clockwork check        то же самое
+  clockwork check -q     тихий режим (для таймера, шлёт уведомление при проблемах)
+  clockwork tidy         безопасная чистка кэшей (пакеты, журнал, кэши сборки)
+  clockwork watch on|off|status   еженедельная автопроверка через systemd
+EOF
+}
+
+human() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "$1"; }
+
+check_disk() {
+  sec "Диски"
+  local mp pct avail n
+  for mp in / /home; do
+    [ -d "$mp" ] || continue
+    read -r pct avail < <(df -P "$mp" | awk 'NR==2{gsub("%","",$5); print $5, $4}')
+    n="$pct"
+    if [ "$n" -ge 95 ]; then bad "$mp занят на ${pct}% (свободно $(human $((avail*1024))))"
+    elif [ "$n" -ge 85 ]; then warn "$mp занят на ${pct}% (свободно $(human $((avail*1024))))"
+    else ok "$mp занят на ${pct}% (свободно $(human $((avail*1024))))"
+    fi
+  done
+  read -r ipct < <(df -Pi /home | awk 'NR==2{gsub("%","",$5); print $5}')
+  if [ "${ipct:-0}" -ge 90 ]; then warn "/home: inode заняты на ${ipct}%"; else ok "/home: inode ${ipct}%"; fi
+}
+
+check_units() {
+  sec "Службы"
+  local n
+  n=$(systemctl --failed --no-legend --no-pager 2>/dev/null | wc -l)
+  if [ "$n" -eq 0 ]; then ok "systemd: упавших юнитов нет"
+  else bad "systemd: упавших юнитов — $n (systemctl --failed)"; fi
+  n=$(systemctl --user --failed --no-legend --no-pager 2>/dev/null | wc -l)
+  if [ "$n" -eq 0 ]; then ok "systemd --user: упавших юнитов нет"
+  elif [ "$n" -gt 0 ]; then warn "systemd --user: упавших юнитов — $n (systemctl --user --failed)"; fi
+}
+
+check_journal() {
+  sec "Журнал"
+  local n
+  if journalctl -q -b -p 3 --no-pager >/dev/null 2>&1; then
+    # игнорируем шум прошивки/ACPI, считаем только реальные ошибки
+    n=$(journalctl -q -b -p 3 --no-pager 2>/dev/null \
+        | grep -viE 'ACPI|BIOS Error|SMBus is busy|AE_NOT_FOUND|multicast RX registrations|TDX not supported|firmware' \
+        | wc -l)
+    if [ "$n" -le 5 ]; then ok "значимых ошибок с загрузки: $n"
+    else warn "значимых ошибок с загрузки: $n (journalctl -p 3 -b)"; fi
+  else
+    info "нет доступа к системному журналу"
+  fi
+}
+
+check_packages() {
+  sec "Пакеты"
+  local n cache
+  n=$(pacman -Qu 2>/dev/null | wc -l)
+  if [ "$n" -eq 0 ]; then ok "обновлений не ожидается"
+  else info "ожидают обновления: $n (safe-update)"; fi
+  n=$(pacman -Qtdq 2>/dev/null | wc -l)
+  if [ "$n" -eq 0 ]; then ok "сирот нет"
+  else warn "пакетов-сирот: $n (sudo pacman -Rns \$(pacman -Qtdq))"; fi
+  if [ -d /var/cache/pacman/pkg ]; then
+    cache=$(du -sb /var/cache/pacman/pkg 2>/dev/null | awk '{print $1}')
+    info "кэш пакетов: $(human "${cache:-0}")"
+  fi
+}
+
+check_timeshift() {
+  command -v timeshift >/dev/null 2>&1 || return 0
+  sec "Точки восстановления"
+  local out n
+  if out=$(sudo -n timeshift --list 2>/dev/null); then
+    n=$(printf '%s\n' "$out" | grep -cE '^[0-9]+ +>')
+    if [ "$n" -ge 1 ]; then ok "снимков Timeshift: $n"
+    else warn "снимков Timeshift нет (safe-update создаст перед обновлением)"; fi
+  else
+    info "Timeshift: нужен sudo"
+  fi
+}
+
+check_clock_and_disk() {
+  sec "Время и железо"
+  local sync
+  sync=$(timedatectl show -p NTPSynchronized --value 2>/dev/null || echo unknown)
+  case "$sync" in
+    yes) ok "часы синхронизированы по NTP" ;;
+    no)  warn "часы не синхронизированы (sudo systemctl enable --now systemd-timesyncd)" ;;
+    *)   info "статус NTP: $sync" ;;
+  esac
+
+  local dev smart
+  dev=$(lsblk -no pkname "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
+  if [ -n "$dev" ] && sudo -n smartctl -H "/dev/$dev" >/dev/null 2>&1; then
+    smart=$(sudo -n smartctl -H "/dev/$dev" 2>/dev/null | grep -oE 'PASSED|FAILED' | head -1)
+    if [ "$smart" = PASSED ]; then ok "SMART /dev/$dev: PASSED"
+    else bad "SMART /dev/$dev: ${smart:-неизвестно}"; fi
+  else
+    info "SMART: нет доступа (нужен sudo)"
+  fi
+
+  local cur newest
+  cur=$(uname -r)
+  newest=$(ls /usr/lib/modules 2>/dev/null | sort -V | tail -1)
+  if [ -n "$newest" ] && [ "$cur" != "$newest" ]; then
+    warn "загружено ядро $cur, установлено $newest — нужна перезагрузка"
+  else
+    ok "ядро актуально: $cur"
+  fi
+
+  local z
+  z=$(ps -eo stat= 2>/dev/null | grep -c '^Z')
+  [ "$z" -eq 0 ] && ok "зомби-процессов нет" || warn "зомби-процессов: $z"
+}
+
+check_resources() {
+  sec "Ресурсы"
+  local total used avail pct cores l1
+  read -r total used avail < <(free -m | awk '/^Mem:/{print $2, $3, $7}')
+  pct=$(( used * 100 / total ))
+  if [ "$pct" -ge 90 ]; then warn "RAM: ${pct}% (${used}/${total} МБ)"
+  else ok "RAM: ${pct}% (${used}/${total} МБ)"; fi
+  cores=$(nproc)
+  read -r l1 _ < /proc/loadavg
+  if awk -v l="$l1" -v c="$cores" 'BEGIN{exit !(l > c*2)}'; then
+    warn "load average $l1 при $cores ядрах"
+  else
+    ok "load average $l1 / $cores ядер"
+  fi
+  if swapon --show=NAME --noheadings 2>/dev/null | grep -q zram; then
+    ok "zram-своп активен"
+  else
+    info "zram-своп не обнаружен"
+  fi
+}
+
+check_links() {
+  sec "Целостность"
+  local n
+  # Singleton* — служебные файлы Electron, не симлинки на файлы
+  n=$(find "$HOME/.config" "$HOME/.local/bin" -xtype l 2>/dev/null \
+      | grep -v '/Singleton' | wc -l)
+  if [ "$n" -eq 0 ]; then ok "битых симлинков в ~/.config и ~/.local/bin нет"
+  else warn "битых симлинков: $n"; fi
+  n=$(find /usr/share/applications "$HOME/.local/share/applications" -name '*.desktop' -xtype l 2>/dev/null | wc -l)
+  [ "$n" -eq 0 ] && ok "битых .desktop-ссылок нет" || warn "битых .desktop-ссылок: $n"
+}
+
+do_check() {
+  printf '%s Clockwork — проверка %s\n' "$B" "$(date '+%d.%m.%Y %H:%M')$N"
+  check_disk
+  check_resources
+  check_units
+  check_journal
+  check_packages
+  check_timeshift
+  check_clock_and_disk
+  check_links
+
+  local total=$((WARN + FAIL))
+  [ "$QUIET" = 1 ] || printf '\n'
+  if [ "$FAIL" -gt 0 ]; then
+    printf '%s✘ Проблем: %d, замечаний: %d%s\n' "$R" "$FAIL" "$WARN" "$N"
+    rc=2
+  elif [ "$WARN" -gt 0 ]; then
+    printf '%s! Замечаний: %d — стоит посмотреть%s\n' "$Y" "$WARN" "$N"
+    rc=1
+  else
+    printf '%s✔ Швейцарский ход: всё в порядке%s\n' "$G" "$N"
+    rc=0
+  fi
+  if [ "$QUIET" = 1 ] && [ "$total" -gt 0 ]; then
+    local body
+    body=$(printf '%s\n' "${PROBLEMS[@]}" | head -8)
+    if [ "$FAIL" -gt 0 ]; then
+      notify-send -a Clockwork -u critical "Clockwork: проблем — $FAIL" "$body" 2>/dev/null || true
+    else
+      notify-send -a Clockwork -u normal "Clockwork: замечаний — $WARN" "$body" 2>/dev/null || true
+    fi
+  fi
+  return "$rc"
+}
+
+tidy() {
+  local before after
+  before=$(df -B1 /home | awk 'NR==2{print $4}')
+  printf '%sЧистка кэшей…%s\n' "$B" "$N"
+  sudo -n paccache -rk2 >/dev/null 2>&1 || info "paccache пропущен (нужен sudo)"
+  sudo -n journalctl --vacuum-size=200M >/dev/null 2>&1 || true
+  rm -rf "$HOME"/.cache/yay/* "$HOME"/.cache/pip/* "$HOME"/.cache/uv/* \
+         "$HOME"/.cache/go-build/* "$HOME"/.cache/thumbnails/* 2>/dev/null || true
+  sudo -n rm -rf "$HOME"/.cache/pacman-pkg/* 2>/dev/null || true
+  after=$(df -B1 /home | awk 'NR==2{print $4}')
+  printf '%sОсвобождено: %s. Свободно на /home: %s%s\n' \
+    "$G" "$(human $((after-before)))" "$(df -h /home | awk 'NR==2{print $4}')" "$N"
+}
+
+watch() {
+  case "${1:-status}" in
+    on)
+      systemctl --user enable --now clockwork-check.timer && \
+        systemctl --user list-timers clockwork-check.timer --no-pager | head -3 ;;
+    off) systemctl --user disable --now clockwork-check.timer ;;
+    status) systemctl --user status clockwork-check.timer --no-pager 2>/dev/null | head -5 ;;
+    *) echo "clockwork watch on|off|status" >&2; return 2 ;;
+  esac
+}
+
+case "${1:-check}" in
+  check) shift || true; [ "${1:-}" = "-q" ] && QUIET=1; do_check ;;
+  -q|--quiet) QUIET=1; do_check ;;
+  tidy) tidy ;;
+  watch) shift || true; watch "${1:-status}" ;;
+  -h|--help|help) usage ;;
+  *) usage; exit 2 ;;
+esac
+exit $?

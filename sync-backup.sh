@@ -24,7 +24,7 @@ fi
 
 echo "==> Синхронизация helper-скриптов из ~/.local/bin"
 mkdir -p "$REPO_DIR/bin"
-for f in ring-nexus ring-gravity ring-chaos android-devices android-mirror mirror-menu scrcpy-connect scrcpy-autorotate wm-mode keyring-unlock wallpaper-cycle mono-icons game-perf-tune asf-anticheat-guard; do
+for f in ring-nexus ring-gravity ring-chaos android-devices android-mirror mirror-menu scrcpy-connect scrcpy-autorotate wm-mode keyring-unlock wallpaper-cycle mono-icons game-perf-tune asf-anticheat-guard caelestia-theme-sync fix-desktop-icons clockwork cava-smart-noise.sh; do
     [ -f "$HOME_DIR/.local/bin/$f" ] && cp -a "$HOME_DIR/.local/bin/$f" "$REPO_DIR/bin/"
 done
 

@@ -14,6 +14,7 @@
 set -Eeuo pipefail
 
 REPO_URL="${DOTS_REPO_URL:-https://github.com/Maksim426/my-dots.git}"
+PACMAN_CONF="${DOTS_PACMAN_CONF:-/etc/pacman.conf}"
 INSTALL_DIR="${DOTS_INSTALL_DIR:-$HOME/.local/share/my-dots}"
 DO_PACKAGES=1
 DO_CONFIGS=1
@@ -45,6 +46,20 @@ done
 
 die() { echo "ОШИБКА: $*" >&2; exit 1; }
 log() { echo; echo "==> $*"; }
+
+enable_multilib() {
+    local conf="$PACMAN_CONF"
+    [[ -f "$conf" ]] || return 0
+    if grep -qE '^[[:space:]]*\[multilib\]' "$conf"; then
+        return 0
+    fi
+    log "Включение репозитория multilib в $conf"
+    if grep -qE '^[[:space:]]*#\[multilib\]' "$conf"; then
+        sudo sed -i '/^[[:space:]]*#\[multilib\]/,/^[[:space:]]*#Include/ s/^[[:space:]]*#//' "$conf"
+    else
+        printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a "$conf" >/dev/null
+    fi
+}
 
 # --- Не запускаем от root: если запустили через sudo — перезапускаемся от юзера
 if [[ $EUID -eq 0 ]]; then
@@ -81,6 +96,7 @@ FAILED_PKGS=()
 if (( DO_PACKAGES )); then
     command -v pacman >/dev/null || die "Этот установщик рассчитан на Arch Linux (нет pacman)."
     start_sudo_keepalive
+    enable_multilib
 
     log "Обновление системы и установка base-devel, git, curl"
     sudo pacman -Sy --noconfirm --needed archlinux-keyring

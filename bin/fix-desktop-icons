@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+import os
+import re
+import glob
+import shutil
+import subprocess
+
+APP_DIRS = [
+    "/usr/share/applications",
+    "/var/lib/flatpak/exports/share/applications",
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+]
+USER_APP_DIR = os.path.expanduser("~/.local/share/applications")
+
+ICON_DIRS = [
+    os.path.expanduser("~/.local/share/icons/Adwaita"),
+    "/usr/share/icons/Adwaita",
+    os.path.expanduser("~/.local/share/icons/hicolor"),
+    "/usr/share/icons/hicolor",
+    "/var/lib/flatpak/exports/share/icons/hicolor",
+    os.path.expanduser("~/.local/share/flatpak/exports/share/icons/hicolor"),
+    "/usr/share/pixmaps",
+]
+
+os.makedirs(USER_APP_DIR, exist_ok=True)
+
+# Собираем индекс всех доступных файлов иконок (приоритет: scalable/крупные svg -> png -> symbolic)
+icon_index = {}
+
+def score_path(path):
+    p = path.lower()
+    is_sym = "-symbolic" in p or "/symbolic/" in p
+    ext_score = 20 if p.endswith(".svg") else (10 if p.endswith(".png") else 0)
+    size_score = 15 if "scalable" in p else (12 if "256" in p or "128" in p else (8 if "64" in p or "48" in p else 2))
+    sym_penalty = -10 if is_sym else 0
+    return ext_score + size_score + sym_penalty
+
+for base in ICON_DIRS:
+    if not os.path.isdir(base):
+        continue
+    for root, _, files in os.walk(base):
+        for fname in files:
+            if not fname.lower().endswith((".svg", ".png", ".xpm")):
+                continue
+            stem = os.path.splitext(fname)[0]
+            full = os.path.join(root, fname)
+            sc = score_path(full)
+            if stem not in icon_index or sc > icon_index[stem][0]:
+                icon_index[stem] = (sc, full)
+            # Также сохраняем вариант без -symbolic на случай, если в теме только symbolic
+            if stem.endswith("-symbolic"):
+                clean_stem = stem[:-9]
+                if clean_stem not in icon_index or (sc - 5) > icon_index[clean_stem][0]:
+                    icon_index[clean_stem] = (sc - 5, full)
+
+def find_icon_path(icon_name):
+    if not icon_name:
+        return None
+    if os.path.isabs(icon_name) and os.path.exists(icon_name):
+        return icon_name
+    stem = os.path.splitext(icon_name)[0]
+    if stem in icon_index:
+        return icon_index[stem][1]
+    # Пробуем без префикса reverse-DNS (например org.gnome.Software -> Software / software)
+    short = stem.split(".")[-1]
+    for candidate in (short, short.lower()):
+        if candidate in icon_index:
+            return icon_index[candidate][1]
+    return None
+
+changed = 0
+for src_dir in APP_DIRS:
+    if not os.path.isdir(src_dir):
+        continue
+    for src_path in glob.glob(os.path.join(src_dir, "*.desktop")):
+        fname = os.path.basename(src_path)
+        dst_path = os.path.join(USER_APP_DIR, fname)
+
+        # Если пользовательский ярлык уже существует и в нём уже прописан рабочий абсолютный путь — не трогаем
+        if os.path.exists(dst_path):
+            with open(dst_path, "r", encoding="utf-8", errors="ignore") as f:
+                content = f.read()
+            m = re.search(r"^Icon=(.+)$", content, flags=re.M)
+            if m:
+                cur_icon = m.group(1).strip()
+                if os.path.isabs(cur_icon) and os.path.exists(cur_icon):
+                    continue
+            target_text = content
+        else:
+            with open(src_path, "r", encoding="utf-8", errors="ignore") as f:
+                target_text = f.read()
+
+        m = re.search(r"^Icon=(.+)$", target_text, flags=re.M)
+        if not m:
+            continue
+        raw_icon = m.group(1).strip()
+        resolved = find_icon_path(raw_icon)
+        if resolved and resolved != raw_icon:
+            new_text = re.sub(r"^Icon=.*$", f"Icon={resolved}", target_text, count=1, flags=re.M)
+            with open(dst_path, "w", encoding="utf-8") as f:
+                f.write(new_text)
+            changed += 1
+
+if changed > 0:
+    subprocess.run(["update-desktop-database", USER_APP_DIR], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(f"Обновлено ярлыков: {changed}")
+else:
+    print("Новых ярлыков для исправления не найдено.")
